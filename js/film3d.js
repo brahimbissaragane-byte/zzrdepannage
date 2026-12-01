@@ -4,6 +4,7 @@
    0.33 la caméra sort par le toit · 0.58 la dépanneuse recule devant la voiture
    0.66 le plateau descend · 0.70 le câble tire la voiture · 0.85 direction le garage, lever du jour */
 import * as THREE from './three.module.min.js';
+import { buildSprinter } from './sprinter.js';
 
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const seg = (p, a, b) => clamp((p - a) / (b - a));
@@ -13,8 +14,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-const X1 = 230, X2 = X1 + 150, LANE = 1.8, SHOULDER = 4.4, BED_L = 5.3, SLIDE = 1.3, PIVOT = V(5.5, 1.05, 0);
-const TH = Math.asin(1.05 / (BED_L + SLIDE));
+const X1 = 230, X2 = X1 + 150, LANE = 1.8, SHOULDER = 4.4, BED_L = 5.25, BED_TAIL = 1.05, BED_DROP = .13, DECK = .13, SLIDE = 1.3, PIVOT = V(5.5, .9, 0);
+const TH = Math.asin((PIVOT.y - .1) / (BED_L + SLIDE));
 const CAR_WB = 2.5, CAR_F0 = X1 - 2.0;
 
 /* ---------- textures dessinées à la volée ---------- */
@@ -217,118 +218,40 @@ export function start(canvas, opts = {}) {
       for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, n = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .04, 6), chrome); n.rotation.x = Math.PI / 2; n.position.set(Math.cos(a) * r * .22, Math.sin(a) * r * .22, s * (w * .37 + .03)); G.add(n); } }
     parts.forEach((l, mat) => g.add(new THREE.Mesh(mergeGeos(l), mat))); return g; }
 
-  /* ---------- LA DÉPANNEUSE ---------- */
+  /* ---------- LA DÉPANNEUSE : Mercedes Sprinter plateau (voir sprinter.js) ---------- */
   const truck = new THREE.Group(); scene.add(truck);
-  const T = { wheels: [], beacons: [], beaconLights: [] };
-  // châssis : longerons, réservoir, coffre à outils, protections latérales
-  for (const z of [.42, -.42]) { const r = box(7.3, .24, .12, black); r.position.set(3.85, .7, z); truck.add(r); }
-  const sub = box(5.4, .2, 1.9, black); sub.position.set(2.9, .93, 0); truck.add(sub);
-  const tank = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, 1.2, 24), alu); tank.rotation.z = Math.PI / 2; tank.position.set(4.6, .62, -.95); truck.add(tank);
-  for (const x of [4.15, 5.05]) { const st = box(.05, .58, .5, black); st.position.set(x, .62, -.95); truck.add(st); }
-  const tbox = rbox(1.5, .55, .5, .04, plastic); tbox.position.set(3.5, .6, .98); truck.add(tbox);
-  const tlid = box(1.46, .03, .48, alu); tlid.position.set(3.5, .89, .98); truck.add(tlid);
-  for (const z of [1.17, -1.17]) for (const y of [.42, .62]) { const g = box(2.6, .05, .04, alu); g.position.set(4.15, y, z); truck.add(g); }
-  // cabine : profil latéral avec passage de roue, fenêtre de portière ouverte, arêtes bien arrondies
-  const cab = new THREE.Group(); cab.position.set(5.55, 0, 0); truck.add(cab);
-  const cabPts = [[0, .62], [0, 2.74], [.06, 2.8], [1.18, 2.82], [1.74, 1.76], [2.2, 1.58], [2.3, 1.42], [2.32, .62], ...arc(1.1, .48, .64, 0, Math.PI, 14).map(p => [p[0], Math.max(p[1], .62)]).filter((p, k, a) => k === 0 || k === a.length - 1 || p[1] > .62)];
-  const cabShape = roundedShape(cabPts, .16);
-  cabShape.holes.push(roundedShape([[.3, 1.86], [1.5, 1.86], [1.12, 2.62], [.3, 2.64]], .07));
-  const cabM = extrude(cabShape, 2.04, .11, paint, 6); cab.add(cabM);
-  // capot vu depuis la place du chauffeur (la carrosserie est masquée quand la caméra est dedans)
-  const hoodIn = slopeBox(1.78, 1.82, 2.42, 1.52, .04, 2.2, paint); hoodIn.rotation.order = 'ZYX'; hoodIn.visible = false; cab.add(hoodIn);
-  // vitres et joints
-  const ws = slopeGlass(1.7, 1.78, 1.2, 2.72, 1.96, glassFront, .125); cab.add(ws);
-  const wsFrame = slopeGlass(1.76, 1.72, 1.16, 2.8, 2.14, new THREE.MeshStandardMaterial({ color: '#0a0a0a', roughness: .3, metalness: .2 }), .115); cab.add(wsFrame);
-  for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(sideShape([[.3, 1.86], [1.5, 1.86], [1.12, 2.62], [.3, 2.64]])), glass); m.position.z = s * 1.1; cab.add(m); }
-  const rainWS = slopeGlass(1.7, 1.78, 1.2, 2.72, 1.92, new THREE.MeshBasicMaterial({ map: rainGlassTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .9 }), .12); cab.add(rainWS);
-  // joints de portière, poignée, marchepied, logo
-  for (const s of [1, -1]) { const z = s * 1.235;
-    for (const [x, y, h] of [[.27, 1.25, 1.25], [1.56, 1.2, 1.1]]) { const sm2 = box(.014, h, .006, black); sm2.position.set(x, y, z); cab.add(sm2); }
-    const han = rbox(.22, .05, .03, .015, chrome); han.position.set(.5, 1.62, z); cab.add(han);
-    const step = rbox(.8, .06, .26, .02, alu); step.position.set(.85, .42, s * 1.12); cab.add(step);
-    const stepB = box(.05, .26, .05, black); stepB.position.set(.5, .52, s * 1.08); cab.add(stepB); const stepB2 = stepB.clone(); stepB2.position.x = 1.2; cab.add(stepB2); }
   const logo = new THREE.MeshStandardMaterial({ map: logoTex(opts.phone || '0492 36 58 99'), transparent: true, roughness: .35, polygonOffset: true, polygonOffsetFactor: -2 });
-  for (const s of [1, -1]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(1.15, .57), logo); l.position.set(.92, 1.18, s * 1.237); if (s < 0) l.rotation.y = Math.PI; cab.add(l); }
-  // face avant : calandre à lamelles, phares avec verre, feux de jour, pare-chocs, antibrouillards, plaque
-  const grill = rbox(.06, .5, 1.36, .05, new THREE.MeshStandardMaterial({ color: '#0b0b0c', roughness: .25, metalness: .5 })); grill.position.set(2.43, 1.12, 0); cab.add(grill);
-  for (let k = 0; k < 5; k++) { const sl = box(.03, .035, 1.3, chrome); sl.position.set(2.465, .92 + k * .1, 0); cab.add(sl); }
-  const gBadge = new THREE.Mesh(new THREE.PlaneGeometry(.36, .14), new THREE.MeshBasicMaterial({ map: signTex('ZZR', '#FFC61A', '#0A0A0A') })); gBadge.position.set(2.49, 1.13, 0); gBadge.rotation.y = Math.PI / 2; cab.add(gBadge);
-  for (const s of [1, -1]) { const hz = s * .84;
-    const bez = rbox(.08, .3, .46, .06, chrome); bez.position.set(2.4, 1.33, hz); cab.add(bez);
-    const hl = rbox(.06, .24, .4, .05, head); hl.position.set(2.43, 1.33, hz); cab.add(hl);
-    const ln = rbox(.04, .26, .42, .06, lens); ln.position.set(2.47, 1.33, hz); cab.add(ln);
-    const drl = box(.02, .03, .36, new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#e9f2ff', emissiveIntensity: 3 })); drl.position.set(2.48, 1.2, hz); cab.add(drl);
-    const g = glow('#fff2cc', 2.1, .9); g.position.set(2.6, 1.33, hz); cab.add(g);
-    const ind = rbox(.05, .08, .16, .02, amber()); ind.position.set(2.44, 1.52, hz); cab.add(ind);
-    const fog = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .05, 16), new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff1c8', emissiveIntensity: 1.5 })); fog.rotation.z = Math.PI / 2; fog.position.set(2.56, .74, s * .82); cab.add(fog); }
-  const bump = rbox(.3, .4, 2.36, .1, plastic); bump.position.set(2.45, .76, 0); cab.add(bump);
-  const plateF = new THREE.Mesh(new THREE.PlaneGeometry(.52, .115), new THREE.MeshStandardMaterial({ map: plateTex, roughness: .4 })); plateF.position.set(2.605, .78, 0); plateF.rotation.y = Math.PI / 2; cab.add(plateF);
-  const headSpot = new THREE.SpotLight('#fff1d0', 260, 70, .52, .55, 1.6); headSpot.position.set(8.0, 1.3, 0); truck.add(headSpot); const headTgt = new THREE.Object3D(); headTgt.position.set(30, -1, 0); truck.add(headTgt); headSpot.target = headTgt;
-  // rétroviseurs de camion, essuie-glaces, feux de gabarit
-  for (const s of [1, -1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .42, 8), chrome); arm.rotation.x = Math.PI / 2; arm.position.set(1.62, 2.12, s * 1.38); cab.add(arm);
-    const mir = rbox(.1, .5, .24, .05, plastic); mir.position.set(1.62, 2.02, s * 1.6); cab.add(mir); const mg = box(.01, .42, .18, chrome); mg.position.set(1.57, 2.02, s * 1.6); cab.add(mg);
-    const wip = box(.02, .02, .8, black); wip.position.set(1.78, 1.8, s * .45); wip.rotation.x = s * .12; cab.add(wip);
-    const mk = rbox(.06, .05, .1, .02, amber()); mk.position.set(.15, 2.86, s * .95); mk.material.emissiveIntensity = 1.5; cab.add(mk); }
-  // rampe de gyrophares sur le toit (verres orange + LED)
-  const barBase = rbox(.42, .1, 1.7, .05, plastic); barBase.position.set(.5, 2.98, 0); cab.add(barBase);
-  for (const s of [1, -1]) { const mat = amber(); const b = rbox(.3, .12, .62, .06, mat); b.position.set(.5, 3.08, s * .42); cab.add(b);
-    const cov = rbox(.34, .15, .66, .07, new THREE.MeshPhysicalMaterial({ color: '#ff9a20', roughness: .05, transparent: true, opacity: .45, clearcoat: 1, depthWrite: false })); cov.position.set(.5, 3.09, s * .42); cab.add(cov);
-    const g = glow('#ff8a00', 3.4, 0); g.position.set(.5, 3.12, s * .42); cab.add(g); T.beacons.push({ mat, g }); }
-  const midL = rbox(.2, .08, .2, .03, new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff', emissiveIntensity: .8 })); midL.position.set(.5, 3.06, 0); cab.add(midL);
-  const beaconL = new THREE.PointLight('#ff8a00', 0, 26, 1.6); beaconL.position.set(6.0, 3.4, 0); truck.add(beaconL);
-  // chauffeur (silhouette visible à travers les vitres)
+  const SP = buildSprinter({ glow, logo }); truck.add(SP.root);
+  const T = { wheels: SP.wheels, beacons: SP.beacons, work: SP.workMats }, revMats = SP.revMats, bedPivot = SP.bedPivot, bed = SP.bed;
+  const plateF = new THREE.Mesh(new THREE.PlaneGeometry(.52, .115), new THREE.MeshStandardMaterial({ map: plateTex, roughness: .4 })); plateF.position.copy(SP.platePos); plateF.rotation.y = Math.PI / 2; truck.add(plateF);
+  const plateR = new THREE.Mesh(new THREE.PlaneGeometry(.52, .115), new THREE.MeshStandardMaterial({ map: plateTex, roughness: .4 })); plateR.position.set(.3, .52, 0); plateR.rotation.y = -Math.PI / 2; truck.add(plateR);
+  const rainWS = SP.wsPatch(new THREE.MeshBasicMaterial({ map: rainGlassTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .9 }), .014);
+  const headSpot = new THREE.SpotLight('#fff1d0', 260, 70, .52, .55, 1.6); headSpot.position.set(8.05, 1.05, 0); truck.add(headSpot); const headTgt = new THREE.Object3D(); headTgt.position.set(30, -1, 0); truck.add(headTgt); headSpot.target = headTgt;
+  const beaconL = new THREE.PointLight('#ff8a00', 0, 26, 1.6); beaconL.position.copy(SP.beaconPos); truck.add(beaconL);
+  const revG = glow('#ffffff', 3, 0); revG.position.set(.15, .6, 0); truck.add(revG);
+  // intérieur de la cabine (repère : x depuis l'arrière de la cabine)
+  const cab = new THREE.Group(); cab.position.set(5.52, 0, 0); truck.add(cab);
   const dm = new THREE.MeshStandardMaterial({ color: '#16181c', roughness: .9 });
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.24, .42, 4, 10), dm); torso.position.set(.72, 1.68, -.45); cab.add(torso);
-  const headM = new THREE.Mesh(new THREE.SphereGeometry(.15, 14, 12), dm); headM.position.set(.75, 2.2, -.45); cab.add(headM);
-  // intérieur (visible depuis la place du chauffeur)
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.24, .42, 4, 10), dm); torso.position.set(.6, 1.42, -.45); cab.add(torso);
+  const headM = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 12), dm); headM.position.set(.62, 1.93, -.45); cab.add(headM);
   const dashMat = new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: .62, metalness: .1 });
-  const cabLight = new THREE.PointLight('#ffd6a0', 1.6, 2.6, 1.5); cabLight.position.set(.9, 2.45, -.2); cab.add(cabLight);
-  const dashGlow = new THREE.PointLight('#ffd9a8', .5, 1.2, 2); dashGlow.position.set(1.15, 1.85, -.45); cab.add(dashGlow);
-  const dash = extrude(roundedShape([[1.15, 1.05], [1.82, 1.05], [1.82, 1.6], [1.55, 1.7], [1.22, 1.62]], .06), 2.2, .03, dashMat); cab.add(dash);
+  const cabLight = new THREE.PointLight('#ffd6a0', 1.6, 2.6, 1.5); cabLight.position.set(.9, 2.15, -.2); cab.add(cabLight);
+  const dashGlow = new THREE.PointLight('#ffd9a8', .5, 1.2, 2); dashGlow.position.set(1.1, 1.62, -.45); cab.add(dashGlow);
+  const dash = extrude(roundedShape([[1.0, .95], [1.5, .95], [1.5, 1.42], [1.25, 1.5], [1.02, 1.42]], .05), 1.86, .03, dashMat); cab.add(dash);
   const gaugeCanvas = document.createElement('canvas'); gaugeCanvas.width = 256; gaugeCanvas.height = 128; const gctx = gaugeCanvas.getContext('2d');
   const gaugeTex = new THREE.CanvasTexture(gaugeCanvas); gaugeTex.colorSpace = THREE.SRGBColorSpace;
-  const gauge = new THREE.Mesh(new THREE.PlaneGeometry(.5, .25), new THREE.MeshBasicMaterial({ map: gaugeTex, toneMapped: false })); gauge.position.set(1.3, 1.82, -.45); gauge.rotation.y = -Math.PI / 2; gauge.rotateX(-.35); cab.add(gauge);
-  const hood = extrude(roundedShape([[1.2, 1.64], [1.42, 1.64], [1.4, 1.82], [1.22, 1.8]], .03), .62, .02, dashMat); hood.position.set(.02, .1, -.45); cab.add(hood);
-  const wheelG = new THREE.Group(); wheelG.position.set(1.08, 1.74, -.45); wheelG.rotation.set(0, -Math.PI / 2, 0); wheelG.rotateX(-.55); cab.add(wheelG);
+  const gauge = new THREE.Mesh(new THREE.PlaneGeometry(.42, .21), new THREE.MeshBasicMaterial({ map: gaugeTex, toneMapped: false })); gauge.position.set(1.08, 1.6, -.45); gauge.rotation.y = -Math.PI / 2; gauge.rotateX(-.35); cab.add(gauge);
+  const hood = extrude(roundedShape([[1.0, 1.52], [1.2, 1.52], [1.18, 1.68], [1.02, 1.66]], .03), .56, .02, dashMat); hood.position.set(0, 0, -.45); cab.add(hood);
+  const wheelG = new THREE.Group(); wheelG.position.set(.93, 1.5, -.45); wheelG.rotation.set(0, -Math.PI / 2, 0); wheelG.rotateX(-.5); cab.add(wheelG);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .026, 14, 48), new THREE.MeshStandardMaterial({ color: '#121212', roughness: .45 })); wheelG.add(ring);
   for (const a of [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]) { const sp = box(.2, .03, .022, dashMat); sp.position.set(Math.cos(a) * .1, Math.sin(a) * .1, 0); sp.rotation.z = a; wheelG.add(sp); }
   const hubM = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .05, 20), new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: .5 })); hubM.rotation.x = Math.PI / 2; wheelG.add(hubM);
   const badge = new THREE.Mesh(new THREE.PlaneGeometry(.07, .028), new THREE.MeshBasicMaterial({ map: signTex('ZZR', '#FFC61A', '#0A0A0A') })); badge.position.z = .027; badge.rotation.z = -Math.PI / 2; wheelG.add(badge);
-  for (const s of [1, -1]) { const pil = slopeBox(1.7, 1.68, 1.1, 2.74, .09, .12, dashMat); pil.position.z = s * 1.06; cab.add(pil);
-    const door = box(1.3, .9, .04, dashMat); door.position.set(.75, 1.25, s * 1.1); cab.add(door); }
-  const liner = box(1.2, .04, 2.2, new THREE.MeshStandardMaterial({ color: '#1d1e20', roughness: .9 })); liner.position.set(.6, 2.68, 0); cab.add(liner);
-  const rvm = rbox(.04, .09, .26, .02, black); rvm.position.set(1.08, 2.5, 0); cab.add(rvm);
-  const bar2 = box(.3, .03, .03, black); bar2.position.set(1.12, 2.6, 0); bar2.rotation.z = 1.2; cab.add(bar2);
-  // ridelle avant (protection de cabine) avec projecteurs de travail
-  const head2 = rbox(.16, 1.55, 2.1, .04, plastic); head2.position.set(5.42, 1.92, 0); truck.add(head2);
-  for (let k = 0; k < 4; k++) { const b = box(.02, 1.4, .05, alu); b.position.set(5.33, 1.92, -.75 + k * .5); truck.add(b); }
-  for (const s of [1, -1]) { const wl = rbox(.1, .12, .2, .03, new THREE.MeshStandardMaterial({ color: '#ddd', emissive: '#fff4dc', emissiveIntensity: 0 })); wl.position.set(5.36, 2.62, s * .8); truck.add(wl); T.work = T.work || []; T.work.push(wl.material); }
-  // roues : avant simples, arrière jumelées
-  for (const s of [1, -1]) { const w = wheel(.48, .32, 'steel'); w.position.set(6.65, .48, s * .97); truck.add(w); T.wheels.push(w); }
-  for (const s of [1, -1]) for (const dz of [.72, 1.04]) { const w = wheel(.48, .3, 'steel'); w.position.set(1.7, .48, s * dz); truck.add(w); T.wheels.push(w); }
-  for (const s of [1, -1]) { const mg = extrude(roundedShape([...arc(1.7, .48, .66, Math.PI * .05, Math.PI * .95, 12), ...arc(1.7, .48, .6, Math.PI * .95, Math.PI * .05, 12)], .01), .5, .02, plastic); mg.position.z = s * .88; truck.add(mg);
-    const flap = box(.02, .4, .46, rubber); flap.position.set(1.0, .45, s * .88); truck.add(flap); }
-  // arrière : feux, recul, plaque, barre anti-encastrement
-  const tailMats = [], revMats = [];
-  for (const s of [1, -1]) { const tb = rbox(.08, .18, .5, .03, plastic); tb.position.set(.2, .82, s * .82); truck.add(tb);
-    const t = rbox(.04, .12, .2, .02, tail); t.position.set(.15, .84, s * .92); truck.add(t); const tg = glow('#ff2020', 1.4, .7); tg.position.set(.05, .84, s * .92); truck.add(tg);
-    const rm = new THREE.MeshStandardMaterial({ color: '#333', emissive: '#ffffff', emissiveIntensity: 0 }); const r = rbox(.04, .1, .12, .02, rm); r.position.set(.15, .84, s * .7); truck.add(r); revMats.push(rm); }
-  const under = box(.08, .1, 2.0, alu); under.position.set(.25, .45, 0); truck.add(under);
-  const plateR = new THREE.Mesh(new THREE.PlaneGeometry(.52, .115), new THREE.MeshStandardMaterial({ map: plateTex, roughness: .4 })); plateR.position.set(.14, .64, 0); plateR.rotation.y = -Math.PI / 2; truck.add(plateR);
-  const revG = glow('#ffffff', 3, 0); revG.position.set(0, .8, 0); truck.add(revG);
-  // plateau : pivot avant, glisse vers l'arrière puis bascule
-  const bedPivot = new THREE.Group(); bedPivot.position.copy(PIVOT); truck.add(bedPivot);
-  const bed = new THREE.Group(); bedPivot.add(bed);
-  const deckM = new THREE.MeshStandardMaterial({ map: deckTex, color: '#d4d8dc', roughness: .35, metalness: .8 }); deckTex.repeat.set(6, 1);
-  const deck = rbox(BED_L, .2, 2.32, .03, deckM); deck.position.set(-BED_L / 2, .1, 0); bed.add(deck);
-  for (const z of [1.1, -1.1]) { const rail = rbox(BED_L, .1, .1, .03, alu); rail.position.set(-BED_L / 2, .25, z); bed.add(rail); }
-  for (let k = 0; k < 6; k++) for (const z of [1.1, -1.1]) { const st = box(.05, .1, .05, alu); st.position.set(-.4 - k * .9, .25, z); bed.add(st); }
-  for (const z of [.55, -.55]) { const rp = rbox(.6, .04, .5, .02, alu); rp.position.set(-BED_L - .22, .02, z); rp.rotation.z = .25; bed.add(rp); }
-  const hzM = new THREE.MeshStandardMaterial({ map: hazardTex, roughness: .5 }); hazardTex.wrapS = THREE.RepeatWrapping; hazardTex.repeat.set(2.4, 1);
-  for (const s of [1, -1]) { const h = new THREE.Mesh(new THREE.PlaneGeometry(BED_L, .2), hzM); h.position.set(-BED_L / 2, .1, s * 1.165); if (s < 0) h.rotation.y = Math.PI; bed.add(h); }
-  const lip = rbox(.12, .24, 2.34, .04, paint); lip.position.set(-BED_L + .02, .09, 0); bed.add(lip);
-  const winch = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .5, 20), steel); winch.rotation.x = Math.PI / 2; winch.position.set(-.25, .38, 0); bed.add(winch);
-  for (const z of [.29, -.29]) { const wp = rbox(.4, .4, .05, .03, plastic); wp.position.set(-.25, .38, z); bed.add(wp); }
+  for (const s of [1, -1]) { const pil = slopeBox(1.395, 1.47, .84, 2.3, .08, .1, dashMat); pil.position.z = s * .9; cab.add(pil);
+    const door = box(1.2, .85, .04, dashMat); door.position.set(.6, 1.05, s * .96); cab.add(door); }
+  const liner = box(1.3, .04, 1.9, new THREE.MeshStandardMaterial({ color: '#1d1e20', roughness: .9 })); liner.position.set(.65, 2.3, 0); cab.add(liner);
+  const rvm = rbox(.04, .09, .26, .02, black); rvm.position.set(1.0, 2.16, 0); cab.add(rvm);
+  const bar2 = box(.2, .03, .03, black); bar2.position.set(1.02, 2.24, 0); bar2.rotation.z = 1.2; cab.add(bar2);
   const cable = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, 1, 8), steel); cable.visible = false; scene.add(cable);
   // ombre douce sous la dépanneuse
   const shadowMat = new THREE.MeshBasicMaterial({ map: poolTex, color: '#000', transparent: true, opacity: .75, depthWrite: false });
@@ -416,16 +339,18 @@ export function start(canvas, opts = {}) {
   function bedPose(P) { return { slide: SLIDE * (io(seg(P, .655, .69)) - io(seg(P, .8, .835))), th: TH * (io(seg(P, .665, .70)) - io(seg(P, .805, .84))) }; }
   // point du plateau (repère du plateau) → repère de la dépanneuse (x, y)
   function bedPt(lx, ly, bp) { const c = Math.cos(bp.th), s = Math.sin(bp.th), x = lx - bp.slide; return { x: PIVOT.x + x * c - ly * s, y: PIVOT.y + x * s + ly * c }; }
-  function onPath(d, bp) { const Q = bedPt(0, .2, bp), Tt = bedPt(-BED_L, .2, bp);
-    if (d <= BED_L) { const t = d / BED_L; return { x: lerp(Q.x, Tt.x, t), y: lerp(Q.y, Tt.y, t) }; }
-    d -= BED_L; if (d <= Tt.y) return { x: Tt.x, y: Tt.y - d }; return { x: Tt.x - (d - Tt.y), y: 0 }; }
+  const L1b = BED_L - BED_TAIL, L2b = Math.hypot(BED_TAIL, BED_DROP);
+  function onPath(d, bp) { const Q = bedPt(0, DECK, bp), K = bedPt(-L1b, DECK, bp), Tt = bedPt(-BED_L, DECK - BED_DROP, bp);
+    if (d <= L1b) { const t = d / L1b; return { x: lerp(Q.x, K.x, t), y: lerp(Q.y, K.y, t) }; } d -= L1b;
+    if (d <= L2b) { const t = d / L2b; return { x: lerp(K.x, Tt.x, t), y: lerp(K.y, Tt.y, t) }; } d -= L2b;
+    const h = Math.max(0, Tt.y); if (d <= h) return { x: Tt.x, y: Tt.y - d }; return { x: Tt.x - (d - h), y: 0 }; }
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), tmpV = V(0, 0, 0);
 
   /* ---------- caméra ---------- */
   const look = V(0, 0, 0), camPos = V(0, 0, 0);
   function shot(P, tp) {
     const tw = (lx, ly, lz) => { const v = V(lx, ly, lz); v.applyMatrix4(truck.matrixWorld); return v; };
-    const seat = tw(6.3, 2.12, -.45), seatLook = tw(26, 1.35, -.2);
+    const seat = tw(6.14, 1.92, -.45), seatLook = tw(26, 1.15, -.2);
     const chase = V(tp.x - 1.2, 2.5, tp.z - 8.0), chaseL = V(tp.x + 4.4, 1.5, tp.z + .4);
     const dolly = seg(P, .6, .845), hero = V(X1 - 5.6 + 2.2 * dolly, 1.25, SHOULDER - 7.0 + .6 * dolly), heroL = V(X1 - .3, 1.15, SHOULDER);
     const track = V(tp.x - 3.5, 2.1, tp.z - 9.4), trackL = V(tp.x + 4.2, 1.6, tp.z);
@@ -456,7 +381,7 @@ export function start(canvas, opts = {}) {
     const client = Praw < .18, P = seg(Praw, .18, 1);   // 0 → .18 : la personne en panne · ensuite : le dépanneur
     const tp = truckPose(P), bp = bedPose(P);
     truck.position.set(tp.x, 0, tp.z); truck.rotation.y = tp.yaw; truck.updateMatrixWorld(true);
-    T.wheels.forEach(w => w.rotation.z = -tp.dist / .48);
+    T.wheels.forEach(w => w.rotation.z = -tp.dist / SP.wheelR);
     bedPivot.rotation.z = bp.th; bed.position.x = -bp.slide;
     // feux
     const on = P > .27, blink = (simT * 2.8) % 1 < .5, b2 = (simT * 2.8 + .5) % 1 < .5;
@@ -470,13 +395,13 @@ export function start(canvas, opts = {}) {
     // voiture
     const winchU = io(seg(P, .70, .80));
     if (P < .70) { car.position.set(CAR_F0 - CAR_WB, 0, SHOULDER); car.rotation.set(0, 0, 0); cable.visible = false; }
-    else { const bpW = bedPose(.70); const Tt0 = (() => { const c = Math.cos(bpW.th), s = Math.sin(bpW.th), x = -BED_L - bpW.slide; return { x: PIVOT.x + x * c - .2 * s, y: PIVOT.y + x * s + .2 * c }; })();
-      const xF0l = CAR_F0 - X1, dF0 = BED_L + Tt0.y + (Tt0.x - xF0l), dF = lerp(dF0, 2.1, winchU);
+    else { const bpW = bedPose(.70); const Tt0 = bedPt(-BED_L, DECK - BED_DROP, bpW);
+      const xF0l = CAR_F0 - X1, dF0 = L1b + L2b + Math.max(0, Tt0.y) + (Tt0.x - xF0l), dF = lerp(dF0, 1.75, winchU);
       const F = onPath(dF, bp), R = onPath(dF + CAR_WB, bp), ang = Math.atan2(F.y - R.y, F.x - R.x);
       m4.compose(V(R.x, R.y, 0), q4.setFromEuler(new THREE.Euler(0, 0, ang)), V(1, 1, 1)); m4.premultiply(truck.matrixWorld); m4.decompose(car.position, car.quaternion, tmpV);
       // câble : treuil → crochet avant de la voiture
       const show = P < .805; cable.visible = show;
-      if (show) { car.updateMatrixWorld(true); const a = V(-.25, .38, 0); a.applyMatrix4(bed.matrixWorld); const b = V(3.36, .42, 0).applyMatrix4(car.matrixWorld);
+      if (show) { car.updateMatrixWorld(true); const a = SP.winchLocal.clone(); a.applyMatrix4(bed.matrixWorld); const b = V(3.36, .42, 0).applyMatrix4(car.matrixWorld);
         const d = b.clone().sub(a), len = d.length(); cable.position.copy(a).addScaledVector(d, .5); cable.scale.set(1, len, 1); cable.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); } }
     const cd = P < .70 ? 0 : (P < .80 ? 0 : 0); carWheels.forEach(w => w.rotation.z = -(car.position.x) / .34);
     // jour qui se lève
@@ -498,7 +423,7 @@ export function start(canvas, opts = {}) {
     const sp = P < .27 ? 0 : P < .46 ? 110 * Math.sin(Math.PI / 2 * seg(P, .27, .4)) : 110; needle += (sp - needle) * .1; const km = Math.round(38 * .5 * io(seg(P, .27, .585)));
     const gk = Math.round(needle) + '|' + km; if (gk !== lastGauge) { lastGauge = gk; drawGauge(needle, km); }
     wheelG.rotation.z = Math.sin(simT * 1.3) * .03 * (on ? 1 : 0);
-    torso.visible = headM.visible = client || P > .36; const inCab = !client && P < .345; cabM.visible = !inCab; hoodIn.visible = inCab;
+    torso.visible = headM.visible = client || P > .36; const inCab = !client && P < .345; SP.cabRear.visible = !inCab;
     // caméra (+ léger tremblement à l'intérieur de la cabine)
     const s = shot(P, tp); camPos.copy(s.p); look.copy(s.l);
     if (client) { car.updateMatrixWorld(true); camPos.set(1.02, 1.14, -.36).applyMatrix4(car.matrixWorld); look.set(25, .9, -.2).applyMatrix4(car.matrixWorld); s.fov = 78;

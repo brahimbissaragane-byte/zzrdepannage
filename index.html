@@ -311,6 +311,9 @@
   .fm-stage{position:relative;flex:1 1 auto;min-height:260px;overflow:hidden;background:#0A0A0A}
   .fm-stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
   .fm-stage>svg.ex{overflow:visible}
+  .fm3d{position:absolute;inset:0;width:100%;height:100%;display:none}
+  .fm-stage.gl .fm3d{display:block}
+  .fm-stage.gl>svg{display:none}
   html:not(.anim) .ck,html:not(.anim) .ck-phone,html:not(.anim) .fm-title{display:none}
   html:not(.anim) .fm-stage{flex:none;height:min(110vw,520px)}
   .ck{transform-origin:50% 45%}
@@ -402,6 +405,7 @@
  <div class="fm-stick">
   <div class="fm-top"><a class="fm-logo" href="#" aria-label="ZZR Dépannage"><svg viewBox="0 0 92 52" aria-hidden="true"><path d="M15 0H92L77 52H0Z" fill="#FFC61A"/><text x="45" y="40.5" text-anchor="middle" textLength="60" lengthAdjust="spacingAndGlyphs" font-family="Inter Display, Inter, Arial, sans-serif" font-weight="800" font-style="italic" font-size="34" fill="#0B0C0C">ZZR</text></svg><span>DÉPANNAGE</span></a><button class="fm-skip" id="fmSkip">Passer le film ↓</button></div>
   <div class="fm-stage">
+   <canvas class="fm3d" id="fm3d" aria-hidden="true"></canvas>
    <svg class="ex" viewBox="36 -46 336 346" preserveAspectRatio="xMidYMax meet">
     <defs>
       <linearGradient id="rsSky" gradientUnits="userSpaceOnUse" x1="0" y1="-120" x2="0" y2="210"><stop offset="0" stop-color="#0A0A0A"/><stop offset="1" stop-color="#16150F"/></linearGradient>
@@ -1337,7 +1341,7 @@ try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){const hs=document
   const px=(z,lat)=>(200+lat/z).toFixed(1),py=z=>(236+190/z).toFixed(1);
   let buzzed=false,lastN=-1,lastCap=-1;
   function renderCk(P){
-    const T=78*Math.pow(seg(P,.27,.46),1.7),v=seg(P,.27,.42);
+    if(!F3D){const T=78*Math.pow(seg(P,.27,.46),1.7),v=seg(P,.27,.42);
     for(let k=0;k<dashes.length;k++){const z1=k*6-(T%6)+1.1,z2=z1+2.6;
       dashes[k].setAttribute('d',z1<.75?'':`M${px(z1,-99)} ${py(z1)}L${px(z1,-91)} ${py(z1)}L${px(z2,-94)} ${py(z2)}L${px(z2,-96)} ${py(z2)}Z`);}
     poles.forEach((g,j)=>{const right=j%2===0;let z=(right?2:9)+Math.floor(j/2)*14-(T%14);if(z<.8)z+=42;
@@ -1346,7 +1350,7 @@ try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){const hs=document
     {const zc=46-((T*1.9+30)%70);const vis=zc>.9&&zc<44;onc.setAttribute('opacity',vis?clamp((44-zc)/10).toFixed(2):0);if(vis)onc.setAttribute('transform',`translate(${px(zc,-150)} ${(236+150/zc).toFixed(1)}) scale(${(1/zc).toFixed(3)})`);}
     wheel.setAttribute('transform',`rotate(${(Math.sin(T*.35)*2.2*v).toFixed(2)} 140 640)`);
     const on=P>.27;orange.setAttribute('opacity',on?1:0);mirror.setAttribute('opacity',on?.35:0);lampI.setAttribute('fill',on?'#FF8A00':'#3A2A12');beam.setAttribute('opacity',on?.95:.35);
-    odoCk.textContent='048 '+String(312+Math.round(KM*T/78*.4)).padStart(3,'0')+' km';
+    odoCk.textContent='048 '+String(312+Math.round(KM*T/78*.4)).padStart(3,'0')+' km';}
     // téléphone
     const nOn=P>.045&&P<.115;phNotif.classList.toggle('show',nOn);
     if(P>.045&&!buzzed){buzzed=true;phone.classList.remove('buzz');void phone.offsetWidth;phone.classList.add('buzz');}if(P<.03)buzzed=false;
@@ -1363,13 +1367,15 @@ try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){const hs=document
     cap.classList.add('out');clearTimeout(cap._t);cap._t=setTimeout(()=>{cap.innerHTML=CAP[i][1];cap.classList.remove('out');},160);}
   const FC={x:146+184*kM,y:yM-60*kM+20*kM},C0={x:204,y:127},exSvg=document.querySelector('.fm-stage svg.ex');
   function center(){try{const r=exSvg.getBoundingClientRect(),m=exSvg.getScreenCTM().inverse(),pt=exSvg.createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;const q=pt.matrixTransform(m);C0.x=q.x;C0.y=q.y;}catch(e){}}
+  let F3D=null;
   function film(P){
-    renderEx(seg(P,.4,1));
+    if(F3D){F3D.set(P);const km=Math.round(KM*(.5*io(seg(P,.27,.585))+.5*io(seg(P,.85,1))));if(km!==lastKm){lastKm=km;odo.textContent=km;odoP.textContent=eur(pct(km));}}
+    else renderEx(seg(P,.4,1));
     const e=io(seg(P,.34,.56)),z=Math.pow(8,1-e),g=(Math.pow(8,e)-1)/7,fx=FC.x-(FC.x-C0.x)*g/z,fy=FC.y-(FC.y-C0.y)*g/z;   // la fenêtre du chauffeur reste au centre pendant le recul
-    cam.setAttribute('transform',e>=1?'':`translate(${C0.x} ${C0.y}) scale(${z.toFixed(3)}) translate(${(-fx).toFixed(2)} ${(-fy).toFixed(2)})`);
+    if(!F3D)cam.setAttribute('transform',e>=1?'':`translate(${C0.x} ${C0.y}) scale(${z.toFixed(3)}) translate(${(-fx).toFixed(2)} ${(-fy).toFixed(2)})`);
     const co=1-seg(P,.37,.45),cs=1-.22*seg(P,.34,.46);
-    ck.style.opacity=co;ck.style.transform=`scale(${cs})`;phone.style.opacity=co;phone.style.transform=`translate(${(30*(1-cs)).toFixed(1)}%,${(40*(1-cs)).toFixed(1)}%) scale(${cs}) rotate(-4deg)`;
-    const vis=co>0;ck.style.visibility=phone.style.visibility=vis?'':'hidden';if(vis)renderCk(P);
+    if(!F3D){ck.style.opacity=co;ck.style.transform=`scale(${cs})`;}phone.style.opacity=co;phone.style.transform=`translate(${(30*(1-cs)).toFixed(1)}%,${(40*(1-cs)).toFixed(1)}%) scale(${cs}) rotate(-4deg)`;
+    const vis=co>0;phone.style.visibility=vis?'':'hidden';if(!F3D)ck.style.visibility=phone.style.visibility;if(vis)renderCk(P);
     title.style.opacity=(1-seg(P,0,.035)).toFixed(2);title.style.transform=`translateY(${(-30*seg(P,0,.035)).toFixed(1)}px)`;
     hud.style.opacity=seg(P,.44,.5).toFixed(2);
     bar.style.transform=`scaleX(${P.toFixed(4)})`;caption(P);}
@@ -1390,6 +1396,12 @@ try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){const hs=document
   function onScroll(){header();measure();if(!raf)raf=requestAnimationFrame(tick);}
   addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',()=>{const t=cam.getAttribute('transform');cam.removeAttribute('transform');center();if(t)cam.setAttribute('transform',t);onScroll();});
   center();measure();cur=target;film(cur);header();
+  // la vraie 3D (Three.js) remplace le dessin dès qu'elle est chargée ; sinon le dessin reste
+  try{const cv=$('fm3d'),tc=document.createElement('canvas');
+    if(cv&&(tc.getContext('webgl2')||tc.getContext('webgl'))){
+      (document.fonts&&document.fonts.load?document.fonts.load('italic 800 40px "Inter Display"').catch(()=>{}):Promise.resolve())
+      .then(()=>import('./js/film3d.js')).then(m=>{F3D=m.start(cv,{phone:CONFIG.telephone.replace('+32 ','0')});cv.parentElement.classList.add('gl');F3D.resize();film(cur);})
+      .catch(e=>{F3D=null;console.warn('Film 3D indisponible',e);});}}catch(e){}
 })();
 </script>
 </body>

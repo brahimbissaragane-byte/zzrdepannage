@@ -301,12 +301,19 @@ export function start(canvas, opts = {}) {
 
   /* ---------- le garage d'arrivée ---------- */
   const gar = new THREE.Group(); gar.position.set(X2 + 6, 0, 13); scene.add(gar);
-  const gb = box(16, 7, 10, new THREE.MeshStandardMaterial({ color: '#26272a', roughness: .85 })); gb.position.set(0, 3.5, 5); gar.add(gb);
+  const wallM = new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: .85 }), inM = new THREE.MeshStandardMaterial({ color: '#4a4740', roughness: .9, side: THREE.DoubleSide });
+  for (const [w, h, d, x, y, z] of [[4, 7, .3, -6, 3.5, 0], [4, 7, .3, 6, 3.5, 0], [8, 2.4, .3, 0, 5.8, 0], [.3, 7, 10, -8, 3.5, 5], [.3, 7, 10, 8, 3.5, 5], [16, 7, .3, 0, 3.5, 10]]) { const m = box(w, h, d, wallM); m.position.set(x, y, z); gar.add(m); }
+  const gin = box(15.4, 6.8, 9.6, inM); gin.material = inM; gin.geometry.scale(-1, 1, 1); gin.position.set(0, 3.45, 5); gar.add(gin);
+  const gfloor = box(15.4, .05, 9.6, new THREE.MeshStandardMaterial({ color: '#3a3936', roughness: .6 })); gfloor.position.set(0, .2, 5); gar.add(gfloor);
+  for (const x of [-6.5, 6.5]) { const sh = box(.6, 2.4, 4, new THREE.MeshStandardMaterial({ color: '#7a3a1a', roughness: .7 })); sh.position.set(x, 1.4, 6.5); gar.add(sh); }
+  const garL = new THREE.PointLight('#ffe2b0', 0, 16, 1.4); garL.position.set(0, 6, 5); gar.add(garL);
+  const garNeon = box(4, .08, .2, new THREE.MeshStandardMaterial({ color: '#fff', emissive: '#fff4dc', emissiveIntensity: 0 })); garNeon.position.set(0, 6.8, 5); gar.add(garNeon);
   const roofG = box(17, .4, 11, black); roofG.position.set(0, 7.2, 5); gar.add(roofG);
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.75), new THREE.MeshBasicMaterial({ map: signTex('GARAGE', '#FFC61A', '#0A0A0A'), toneMapped: false })); sign.position.set(0, 6.1, -.02); sign.rotation.y = Math.PI; gar.add(sign);
-  const gdoor = new THREE.Mesh(new THREE.PlaneGeometry(8, 4.6), new THREE.MeshStandardMaterial({ map: doorTex, roughness: .6, metalness: .4 })); gdoor.position.set(0, 2.3, -.02); gdoor.rotation.y = Math.PI; gar.add(gdoor);
-  const gl1 = glow('#fff2d0', 5, .8); gl1.position.set(0, 4.9, -.3); gar.add(gl1);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.75), new THREE.MeshBasicMaterial({ map: signTex('GARAGE', '#FFC61A', '#0A0A0A'), toneMapped: false })); sign.position.set(0, 6.1, -.2); sign.rotation.y = Math.PI; gar.add(sign);
+  const gdoor = new THREE.Mesh(new THREE.PlaneGeometry(8, 4.6), new THREE.MeshStandardMaterial({ map: doorTex, roughness: .6, metalness: .4 })); gdoor.position.set(0, 2.3, -.18); gdoor.rotation.y = Math.PI; gar.add(gdoor);
+  const gl1 = glow('#fff2d0', 5, .8); gl1.position.set(0, 4.9, -.45); gar.add(gl1);
   const gpool = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), poolMat); gpool.rotation.x = -Math.PI / 2; gpool.position.set(0, .2, -3); gar.add(gpool);
+  const inPool = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), new THREE.MeshBasicMaterial({ map: poolTex, color: '#ffd9a0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); inPool.rotation.x = -Math.PI / 2; inPool.position.set(0, .24, -2.5); gar.add(inPool);
 
   /* ---------- pluie ---------- */
   const RN = 1300, rainPos = new Float32Array(RN * 6), rainSeed = new Float32Array(RN * 3);
@@ -323,8 +330,13 @@ export function start(canvas, opts = {}) {
     else if (P < .65) { const s = seg(P, .585, .65), e = io(s), dz = 6 * s * (1 - s); x = lerp(X1 + 12, X1, e); z = lerp(LANE, SHOULDER, sm(s));
       const dxs = -12 * (s < .5 ? 4 * s : 4 * (1 - s)); yaw = Math.atan2(dz * (SHOULDER - LANE), -dxs) * (s > 0 && s < 1 ? 1 : 0); rev = s > 0 && s < 1; }
     else if (P < .85) { x = X1; z = SHOULDER; }
-    else { x = X1 + 150 * io(seg(P, .85, 1)); z = SHOULDER; }
-    return { x, z, yaw, rev }; }
+    else { const c = centerAt(LTOT * io(seg(P, .85, 1))); x = c.x - 3.9 * Math.cos(c.h); z = c.z - 3.9 * Math.sin(c.h); yaw = -c.h; return { x, z, yaw, rev, dist: X1 + c.s }; }
+    return { x, z, yaw, rev, dist: x }; }
+  // centre de la dépanneuse : tout droit, virage à droite, puis dans le garage (porte au centre x = X2 + 6)
+  const RR = 6, CX0 = X1 + 3.9, L1 = X2 - CX0, L2 = Math.PI / 2 * RR, L3 = 13 + 1.6 - (SHOULDER + RR), LTOT = L1 + L2 + L3;
+  function centerAt(s0) { let s = s0; if (s <= L1) return { x: CX0 + s, z: SHOULDER, h: 0, s: s0 }; s -= L1;
+    if (s <= L2) { const a = s / RR; return { x: X2 + RR * Math.sin(a), z: SHOULDER + RR * (1 - Math.cos(a)), h: a, s: s0 }; } s -= L2;
+    return { x: X2 + RR, z: SHOULDER + RR + s, h: Math.PI / 2, s: s0 }; }
   function bedPose(P) { return { slide: SLIDE * (io(seg(P, .655, .69)) - io(seg(P, .8, .835))), th: TH * (io(seg(P, .665, .70)) - io(seg(P, .805, .84))) }; }
   // point du plateau (repère du plateau) → repère de la dépanneuse (x, y)
   function bedPt(lx, ly, bp) { const c = Math.cos(bp.th), s = Math.sin(bp.th), x = lx - bp.slide; return { x: PIVOT.x + x * c - ly * s, y: PIVOT.y + x * s + ly * c }; }
@@ -341,7 +353,7 @@ export function start(canvas, opts = {}) {
     const chase = V(tp.x - 2.2, 3.0, tp.z - 9.8), chaseL = V(tp.x + 4.2, 1.5, tp.z + .4);
     const dolly = seg(P, .6, .845), hero = V(X1 - 7.2 + 2.4 * dolly, 1.3, SHOULDER - 9.2 + .8 * dolly), heroL = V(X1 - .6, 1.15, SHOULDER);
     const track = V(tp.x - 3.5, 2.1, tp.z - 9.4), trackL = V(tp.x + 4.2, 1.6, tp.z);
-    const fin = V(X2 - 7, 1.9, -7.5), finL = V(X2 + 6, 3.2, 11);
+    const fin = V(X2 - 1.5, 2.1, -3.2), finL = V(X2 + 6.4, 2.3, 12.5);
     let p, l, fov;
     if (P < .33) { p = seat; l = seatLook; fov = 80; }
     else if (P < .52) { const e = io(seg(P, .33, .52)), roof = tw(6.1, 2.3, -2.6); const a = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
@@ -367,7 +379,7 @@ export function start(canvas, opts = {}) {
     const dt = Math.min(.05, (now - last) / 1000); last = now; simT += dt;
     const tp = truckPose(P), bp = bedPose(P);
     truck.position.set(tp.x, 0, tp.z); truck.rotation.y = tp.yaw; truck.updateMatrixWorld(true);
-    T.wheels.forEach(w => w.rotation.z = -tp.x / .48);
+    T.wheels.forEach(w => w.rotation.z = -tp.dist / .48);
     bedPivot.rotation.z = bp.th; bed.position.x = -bp.slide;
     // feux
     const on = P > .27, blink = (simT * 2.8) % 1 < .5, b2 = (simT * 2.8 + .5) % 1 < .5;
@@ -395,6 +407,7 @@ export function start(canvas, opts = {}) {
     sunS.position.set(X2 + 600, lerp(-40, 110, dawn), 240); sunS.material.opacity = dawn;
     const lampOff = seg(P, .95, 1); headMat.emissiveIntensity = 4 * (1 - lampOff); lampGlowM.opacity = .9 * (1 - lampOff); poolMat.opacity = .16 * (1 - lampOff);
     bMats.forEach(m => m.emissiveIntensity = .9 * (1 - .7 * dawn)); renderer.toneMappingExposure = lerp(1.3, 1.0, dawn);
+    const op = io(seg(P, .885, .94)); gdoor.scale.y = Math.max(.02, 1 - op); gdoor.position.y = 4.6 - 2.3 * gdoor.scale.y; garL.intensity = 70 * op; garNeon.material.emissiveIntensity = 4 * op; inPool.material.opacity = .45 * op;
     // pluie (s'arrête au lever du jour)
     const rI = 1 - seg(P, .78, .92); rain.visible = rI > 0.01; rainM.opacity = .32 * rI;
     if (rain.visible) { const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;

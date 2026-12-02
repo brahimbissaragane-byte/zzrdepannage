@@ -274,17 +274,41 @@ export function start(canvas, opts = {}) {
   const headM = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 12), dm); headM.position.set(.62, 1.93, -.45); cab.add(headM);
   const dashMat = new THREE.MeshStandardMaterial({ color: '#2a2b2e', roughness: .62, metalness: .1 });
   const cabLight = new THREE.PointLight('#ffd6a0', 1.6, 2.6, 1.5); cabLight.position.set(.9, 2.15, -.2); cab.add(cabLight);
-  const dashGlow = new THREE.PointLight('#ffd9a8', .5, 1.2, 2); dashGlow.position.set(1.1, 1.62, -.45); cab.add(dashGlow);
-  const dash = extrude(roundedShape([[1.0, .95], [1.5, .95], [1.5, 1.42], [1.25, 1.5], [1.02, 1.42]], .05), 1.86, .03, dashMat); cab.add(dash);
+  const dashGlow = new THREE.PointLight('#ffd9a8', .5, 1.2, 2); dashGlow.position.set(.95, 1.62, -.45); cab.add(dashGlow);
+  // planche de bord bi-ton (haut noir, bas gris), comme dans un Sprinter
+  const dashUp = new THREE.MeshStandardMaterial({ color: '#1c1d20', roughness: .78 }), dashLo = new THREE.MeshStandardMaterial({ color: '#4f5358', roughness: .7 });
+  const dash = extrude(roundedShape([[1.4, 1.3], [1.4, 1.45], [1.2, 1.5], [1.03, 1.5], [.96, 1.43], [.98, 1.3]], .04), 1.82, .02, dashUp, 5); cab.add(dash);
+  const dashB = extrude(roundedShape([[1.4, .85], [1.4, 1.3], [.98, 1.3], [.93, 1.2], [.98, .85]], .04), 1.82, .02, dashLo, 4); cab.add(dashB);
+  const dashLine = box(.012, .012, 1.82, new THREE.MeshStandardMaterial({ color: '#8b9098', roughness: .3, metalness: .8 })); dashLine.position.set(.955, 1.3, 0); cab.add(dashLine);
+  // combiné : compteur dynamique sous une visière
   const gaugeCanvas = document.createElement('canvas'); gaugeCanvas.width = 256; gaugeCanvas.height = 128; const gctx = gaugeCanvas.getContext('2d');
   const gaugeTex = new THREE.CanvasTexture(gaugeCanvas); gaugeTex.colorSpace = THREE.SRGBColorSpace;
-  const gauge = new THREE.Mesh(new THREE.PlaneGeometry(.42, .21), new THREE.MeshBasicMaterial({ map: gaugeTex, toneMapped: false })); gauge.position.set(1.08, 1.6, -.45); gauge.rotation.y = -Math.PI / 2; gauge.rotateX(-.35); cab.add(gauge);
-  const hood = extrude(roundedShape([[1.0, 1.52], [1.2, 1.52], [1.18, 1.68], [1.02, 1.66]], .03), .56, .02, dashMat); hood.position.set(0, 0, -.45); cab.add(hood);
-  const wheelG = new THREE.Group(); wheelG.position.set(.93, 1.5, -.45); wheelG.rotation.set(0, -Math.PI / 2, 0); wheelG.rotateX(-.5); cab.add(wheelG);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .026, 14, 48), new THREE.MeshStandardMaterial({ color: '#121212', roughness: .45 })); wheelG.add(ring);
-  for (const a of [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]) { const sp = box(.2, .03, .022, dashMat); sp.position.set(Math.cos(a) * .1, Math.sin(a) * .1, 0); sp.rotation.z = a; wheelG.add(sp); }
-  const hubM = new THREE.Mesh(new THREE.CylinderGeometry(.065, .065, .05, 20), new THREE.MeshStandardMaterial({ color: '#1a1a1a', roughness: .5 })); hubM.rotation.x = Math.PI / 2; wheelG.add(hubM);
-  const badge = new THREE.Mesh(new THREE.PlaneGeometry(.07, .028), new THREE.MeshBasicMaterial({ map: signTex('ZZR', '#FFC61A', '#0A0A0A') })); badge.position.z = .027; badge.rotation.z = -Math.PI / 2; wheelG.add(badge);
+  const gauge = new THREE.Mesh(new THREE.PlaneGeometry(.3, .15), new THREE.MeshBasicMaterial({ map: gaugeTex, toneMapped: false })); gauge.position.set(.955, 1.567, -.45); gauge.rotation.y = -Math.PI / 2; gauge.rotateX(-.55); cab.add(gauge);
+  const gBez = rbox(.02, .17, .34, .02, new THREE.MeshStandardMaterial({ color: '#050506', roughness: .85 })); gBez.position.set(1.0, 1.57, -.45); gBez.rotation.z = -.55; cab.add(gBez);
+  const hood = extrude(roundedShape([[1.04, 1.63], [1.16, 1.63], [1.18, 1.5], [1.07, 1.49]], .03), .46, .02, dashUp); hood.position.set(0, 0, -.45); cab.add(hood);
+  // console centrale : écran de mission, aérateurs ronds, levier de vitesse
+  const scrM = new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(256, 144, (g, w, h) => { g.fillStyle = '#0a1420'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1f3a55'; g.lineWidth = 2;
+    for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(i * 34, 0); g.lineTo(i * 34 - 40, h); g.stroke(); } g.strokeStyle = '#FFC61A'; g.lineWidth = 5; g.beginPath(); g.moveTo(40, 120); g.bezierCurveTo(90, 80, 150, 100, 200, 40); g.stroke();
+    g.fillStyle = '#ff3b4a'; g.beginPath(); g.arc(200, 40, 8, 0, 7); g.fill(); g.fillStyle = '#e8f6ff'; g.font = '700 15px Arial'; g.fillText('MISSION ZZR · 19 km', 12, 22); }) });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.22, .125), scrM); scr.position.set(.951, 1.36, .12); scr.rotation.y = -Math.PI / 2; scr.rotateX(-.1); cab.add(scr);
+  const scrB = rbox(.02, .15, .25, .015, new THREE.MeshStandardMaterial({ color: '#08090a', roughness: .3 })); scrB.position.set(.962, 1.36, .12); scrB.rotation.z = -.1; cab.add(scrB);
+  const ventM = new THREE.MeshStandardMaterial({ color: '#0c0d0f', roughness: .5 }), ventR = new THREE.MeshStandardMaterial({ color: '#7f858c', roughness: .3, metalness: .8 });
+  for (const z of [-.86, -.08, .32, .86]) { const vg = new THREE.CylinderGeometry(.045, .045, .03, 20); vg.rotateZ(Math.PI / 2); const v = new THREE.Mesh(vg, ventM); v.position.set(.955, 1.38, z); cab.add(v);
+    const vr = new THREE.Mesh(new THREE.TorusGeometry(.045, .006, 6, 20), ventR); vr.rotation.y = Math.PI / 2; vr.position.set(.94, 1.38, z); cab.add(vr); }
+  { const gs = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, .16, 8), ventR); gs.position.set(.88, 1.12, .1); gs.rotation.z = .9; cab.add(gs);
+    const gk = new THREE.Mesh(new THREE.SphereGeometry(.035, 14, 10), dashUp); gk.position.set(.82, 1.17, .1); cab.add(gk); }
+  // volant cuir, airbag ZZR et mains gantées du chauffeur
+  const wheelG = new THREE.Group(); wheelG.position.set(.92, 1.4, -.45); wheelG.rotation.set(0, -Math.PI / 2, 0); wheelG.rotateX(-.5); cab.add(wheelG);
+  const leather = new THREE.MeshStandardMaterial({ color: '#141416', roughness: .55 });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.2, .03, 14, 52), leather); wheelG.add(ring);
+  for (const a of [Math.PI, 0, -Math.PI / 2]) { const sp = rbox(.13, .05, .028, .012, leather); sp.position.set(Math.cos(a) * .13, Math.sin(a) * .13, .005); sp.rotation.z = a; wheelG.add(sp); }
+  const hubG2 = new THREE.CylinderGeometry(.075, .08, .06, 24); hubG2.rotateX(Math.PI / 2); const hubM = new THREE.Mesh(hubG2, leather); hubM.scale.set(1.3, 1, 1); hubM.position.z = .02; wheelG.add(hubM);
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(.07, .028), new THREE.MeshBasicMaterial({ map: signTex('ZZR', '#FFC61A', '#0A0A0A') })); badge.position.z = .052; badge.rotation.z = -Math.PI / 2; wheelG.add(badge);
+  const glove = new THREE.MeshStandardMaterial({ color: '#2e2f31', roughness: .85 }), sleeve = new THREE.MeshStandardMaterial({ color: '#1f2a36', roughness: .9 }), cuff = new THREE.MeshStandardMaterial({ color: '#FFC61A', emissive: '#FFC61A', emissiveIntensity: .25, roughness: .6 });
+  // pare-soleil + désodorisant jaune qui pend au rétro
+  for (const z of [-.45, .45]) { const sv = rbox(.26, .025, .62, .012, new THREE.MeshStandardMaterial({ color: '#5d6066', roughness: .9 })); sv.position.set(.86, 2.2, z); sv.rotation.z = .35; cab.add(sv); }
+  const fresh = new THREE.Group(); fresh.position.set(1.0, 2.1, 0); cab.add(fresh);
+  { const str = box(.003, .12, .003, black); str.position.y = -.06; fresh.add(str); const tag = new THREE.Mesh(new THREE.CircleGeometry(.04, 20), new THREE.MeshStandardMaterial({ color: '#FFC61A', side: THREE.DoubleSide, roughness: .8 })); tag.position.y = -.16; tag.rotation.y = Math.PI / 2; fresh.add(tag); }
   for (const s of [1, -1]) { const pil = slopeBox(1.395, 1.47, .84, 2.3, .08, .1, dashMat); pil.position.z = s * .9; cab.add(pil);
     const door = box(1.2, .85, .04, dashMat); door.position.set(.6, 1.05, s * .96); cab.add(door); }
   const liner = box(1.3, .04, 1.9, new THREE.MeshStandardMaterial({ color: '#1d1e20', roughness: .9 })); liner.position.set(.65, 2.3, 0); cab.add(liner);
@@ -402,7 +426,7 @@ export function start(canvas, opts = {}) {
   const look = V(0, 0, 0), camPos = V(0, 0, 0);
   function shot(P, tp) {
     const tw = (lx, ly, lz) => { const v = V(lx, ly, lz); v.applyMatrix4(truck.matrixWorld); return v; };
-    const seat = tw(6.14, 1.92, -.45), seatLook = tw(26, 1.15, -.2);
+    const seat = tw(5.95, 1.9, -.45), seatLook = tw(26, 1.15, -.2);
     const chase = V(tp.x - 1.2, 2.5, tp.z - 8.0), chaseL = V(tp.x + 4.4, 1.5, tp.z + .4);
     const dolly = seg(P, .6, .845), hero = V(X1 - 5.6 + 2.2 * dolly, 1.25, SHOULDER - 7.0 + .6 * dolly), heroL = V(X1 - .3, 1.15, SHOULDER);
     const track = V(tp.x - 3.5, 2.1, tp.z - 9.4), trackL = V(tp.x + 4.2, 1.6, tp.z);
@@ -474,7 +498,7 @@ export function start(canvas, opts = {}) {
     // tableau de bord
     const sp = P < .27 ? 0 : P < .46 ? 110 * Math.sin(Math.PI / 2 * seg(P, .27, .4)) : 110; needle += (sp - needle) * .1; const km = Math.round(38 * .5 * io(seg(P, .27, .585)));
     const gk = Math.round(needle) + '|' + km; if (gk !== lastGauge) { lastGauge = gk; drawGauge(needle, km); }
-    wheelG.rotation.z = Math.sin(simT * 1.3) * .03 * (on ? 1 : 0);
+    wheelG.rotation.z = Math.sin(simT * 1.3) * .03 * (on ? 1 : 0); fresh.rotation.x = Math.sin(simT * 2.3) * .18 * (on ? 1 : .25);
     torso.visible = headM.visible = client || P > .36; const inCab = !client && P < .345; SP.cabRear.visible = !inCab;
     // caméra (+ léger tremblement à l'intérieur de la cabine)
     const s = shot(P, tp); camPos.copy(s.p); look.copy(s.l);

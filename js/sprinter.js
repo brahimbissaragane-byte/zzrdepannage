@@ -123,7 +123,7 @@ export function buildSprinter(o = {}) {
     const hd = add(new THREE.Mesh(new THREE.BoxGeometry(.2, .045, .03), plastic)); const hp = toTruck(1.85, s * (sideY(1.85, 1.33) + .012), 1.33); hd.position.copy(hp);
     const ind = add(new THREE.Mesh(new THREE.BoxGeometry(.08, .035, .015), amberM())); ind.material.emissiveIntensity = .8; ind.position.copy(toTruck(.52, s * (sideY(.52, .98) + .008), .98));
     // grands rétroviseurs sur bras
-    const mp = toTruck(1.05, s * (sideY(1.05, 1.62) + .02), 1.62);
+    const mp = toTruck(1.12, s * (sideY(1.12, 1.52) + .02), 1.55);
     const arm1 = add(new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .3, 8), plastic)); arm1.rotation.x = Math.PI / 2; arm1.position.set(mp.x, mp.y, mp.z + s * .14);
     const arm2 = arm1.clone(); arm2.position.y += .32; add(arm2);
     const mir = add(new THREE.Mesh(new THREE.BoxGeometry(.09, .46, .2), plastic)); mir.position.set(mp.x - .02, mp.y + .16, mp.z + s * .3); mir.geometry.translate(0, 0, 0);

@@ -424,22 +424,36 @@ export function start(canvas, opts = {}) {
 
   /* ---------- caméra ---------- */
   const look = V(0, 0, 0), camPos = V(0, 0, 0);
+  // découpage : chaque plan = position, cible, focale, roulis ; coupes franches entre les plans
+  const nz = (t, k) => Math.sin(t * 1.3 + k) * .6 + Math.sin(t * 2.9 + k * 2.1) * .3 + Math.sin(t * 5.7 + k * 3.7) * .1;
   function shot(P, tp) {
     const tw = (lx, ly, lz) => { const v = V(lx, ly, lz); v.applyMatrix4(truck.matrixWorld); return v; };
-    const seat = tw(5.95, 1.9, -.45), seatLook = tw(26, 1.15, -.2);
-    const chase = V(tp.x - 1.2, 2.5, tp.z - 8.0), chaseL = V(tp.x + 4.4, 1.5, tp.z + .4);
-    const dolly = seg(P, .6, .845), hero = V(X1 - 5.6 + 2.2 * dolly, 1.25, SHOULDER - 7.0 + .6 * dolly), heroL = V(X1 - .3, 1.15, SHOULDER);
-    const track = V(tp.x - 3.5, 2.1, tp.z - 9.4), trackL = V(tp.x + 4.2, 1.6, tp.z);
-    const fin = V(X2 - 1.5, 2.1, -3.2), finL = V(X2 + 6.4, 2.3, 12.5);
-    let p, l, fov;
-    if (P < .33) { p = seat; l = seatLook; fov = 80; }
-    else if (P < .52) { const e = io(seg(P, .33, .52)), roof = tw(6.1, 2.3, -2.6); const a = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
-      p = V(0, 0, 0).addScaledVector(seat, a).addScaledVector(roof, b).addScaledVector(chase, c); l = seatLook.clone().lerp(chaseL, Math.pow(e, .6)); fov = lerp(80, 56, e); }
-    else { p = chase; l = chaseL; fov = 56;
-      const h = sm(seg(P, .575, .64)) - sm(seg(P, .845, .89)); if (h > 0) { p = p.clone().lerp(hero, h); l = l.clone().lerp(heroL, h); fov = lerp(56, 58, h); }
-      if (P > .845) { const t = sm(seg(P, .845, .89)); p = p.clone().lerp(track, t); l = l.clone().lerp(trackL, t); }
-      const f = sm(seg(P, .93, 1)); if (f > 0) { p = p.clone().lerp(fin, f); l = l.clone().lerp(finL, f); fov = lerp(fov, 64, f); } }
-    return { p, l, fov }; }
+    const glance = sm(seg(P, .05, .1)) * (1 - sm(seg(P, .25, .31)));                      // le chauffeur baisse les yeux vers son téléphone
+    const seat = tw(5.95, 1.9 - .03 * glance, -.45), seatLook = tw(26, 1.15 - 5 * glance, -.2 + 1.5 * glance);
+    let p, l, fov = 56, roll = 0, hand = .03;
+    if (P < .33) { p = seat; l = seatLook; fov = 80; hand = 0; }
+    else if (P < .45) {                                                                      // A · on sort de la cabine par le toit (grue)
+      const e = io(seg(P, .33, .45)), roof = tw(6.1, 2.6, -1.6), crane = tw(-5.5, 6.2, -5.2), a = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
+      p = V(0, 0, 0).addScaledVector(seat, a).addScaledVector(roof, b).addScaledVector(crane, c); l = seatLook.clone().lerp(tw(12, 1.2, .3), Math.pow(e, .7)); fov = lerp(80, 54, e); hand = .02 * e; }
+    else if (P < .515) {                                                                     // B · plan bas devant le camion qui fonce vers nous
+      const e = seg(P, .45, .515); p = tw(18 - 6 * e, .55, -2.3); l = tw(5.5, 1.75, .2); fov = 46; roll = .045; hand = .02; }
+    else if (P < .585) {                                                                     // C · drone : on découvre la voiture en warnings sur le bas-côté
+      const e = sm(seg(P, .515, .585)); p = V(tp.x - 4 + 6 * e, 13 - 3 * e, tp.z - 12 + 2 * e); l = V(lerp(tp.x + 12, X1 - 1, e), 0, lerp(tp.z + 1, SHOULDER, e)); fov = 52; hand = .05; }
+    else if (P < .655) {                                                                     // D · derrière la voiture : la dépanneuse recule vers nous
+      const e = seg(P, .585, .655); p = V(X1 - 12.5 + 2 * e, 1.0, SHOULDER - 2.7); l = V(X1 + 4, 1.45, SHOULDER - .9); fov = 50; roll = -.02; hand = .025; }
+    else if (P < .70) {                                                                      // E · gros plan : le plateau descend jusqu'au sol
+      const e = seg(P, .655, .70); p = V(X1 + 2.6 - .6 * e, .62 + .2 * e, SHOULDER - 3.1 + .3 * e); l = V(X1 - 1.0, .35, SHOULDER + .3); fov = 50; roll = .03; hand = .015; }
+    else if (P < .805) {                                                                     // F · travelling circulaire autour de la voiture qui monte au treuil
+      const e = io(seg(P, .70, .805)), tg = V(car.position.x + 1.4, car.position.y + .75, car.position.z), ang = lerp(-.55, -1.95, e), R = lerp(6.2, 7.4, e);
+      p = V(tg.x + R * Math.cos(ang), tg.y + lerp(.15, 1.9, e), tg.z + R * Math.sin(ang)); l = tg; fov = 50; hand = .02; }
+    else if (P < .85) {                                                                      // G · plan large : chargée, le plateau se remet à plat
+      const e = seg(P, .805, .85); p = V(X1 - 9.5 + 1.5 * e, 3.2 - .4 * e, SHOULDER - 8.8 + .8 * e); l = V(X1 + 1.8, 1.5, SHOULDER); fov = 54; hand = .02; }
+    else if (P < .93) {                                                                      // H · on roule à côté de la voiture chargée, puis la caméra s'envole
+      const e = sm(seg(P, .885, .93)); p = tw(1.8, 2.7, -6.6).lerp(tw(-9, 10, -10), e); l = tw(4.6, 1.6, 0).lerp(tw(9, 0, 1), e); fov = lerp(54, 56, e); roll = .02 * (1 - e); hand = .03; }
+    else { const f = sm(seg(P, .93, 1)), st = tw(-9, 10, -10), stL = tw(9, 0, 1), fin = V(X2 - 1.5, 2.1, -3.2), finL = V(X2 + 6.4, 2.3, 12.5);   // I · arrivée au garage, le jour se lève
+      p = st.lerp(fin, f); l = stL.lerp(finL, f); fov = lerp(56, 64, f); hand = .03 * (1 - f); }
+    if (hand) { p.x += nz(simT, 1) * hand; p.y += nz(simT, 2) * hand; p.z += nz(simT, 3) * hand; roll += nz(simT * .8, 4) * hand * .12; }
+    return { p, l, fov, roll }; }
 
   /* ---------- rendu ---------- */
   let Praw = 0, W = 0, H = 0, last = performance.now(), simT = 0, running = true, prevSpeedP = 0, needle = 0;
@@ -505,7 +519,7 @@ export function start(canvas, opts = {}) {
     if (client) { car.updateMatrixWorld(true); camPos.set(.98, 1.2, -.36).applyMatrix4(car.matrixWorld); look.set(25, 3.0, -.1).applyMatrix4(car.matrixWorld); s.fov = 54;
       camPos.y += Math.sin(simT * 1.7) * .004; }
     if (P < .4) { const k = (P < .27 ? .15 : 1) * (1 - seg(P, .33, .4)); camPos.y += Math.sin(simT * 13) * .004 * k + Math.sin(simT * 2.1) * .006 * k; }
-    camera.position.copy(camPos); camera.lookAt(look);
+    camera.position.copy(camPos); camera.lookAt(look); if (!client && s.roll) camera.rotateZ(s.roll);
     const hf = s.fov * Math.PI / 180; camera.fov = 2 * Math.atan(Math.tan(hf / 2) / Math.max(.45, camera.aspect)) * 180 / Math.PI; if (camera.aspect >= 1) camera.fov = Math.min(camera.fov, 58); camera.updateProjectionMatrix();
     renderer.render(scene, camera);
     if (running) requestAnimationFrame(frame); }

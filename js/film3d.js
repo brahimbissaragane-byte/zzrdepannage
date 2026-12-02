@@ -36,9 +36,9 @@ deckTex.wrapS = THREE.RepeatWrapping;
 function logoTex(phone) { return canvasTex(512, 256, (g, w, h) => {
   g.clearRect(0, 0, w, h); g.fillStyle = '#0A0A0A';
   g.beginPath(); g.moveTo(70, 30); g.lineTo(440, 30); g.lineTo(400, 150); g.lineTo(30, 150); g.closePath(); g.fill();
-  g.fillStyle = '#FFC61A'; g.font = 'italic 800 104px "Inter Display", Inter, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('ZZR', 236, 128);
-  g.fillStyle = '#0A0A0A'; g.font = 'italic 800 40px "Inter Display", Inter, Arial, sans-serif'; g.fillText('DÉPANNAGE', 236, 198);
-  g.font = '700 30px Inter, Arial, sans-serif'; g.fillText(phone, 236, 240); }); }
+  g.fillStyle = '#FFC61A'; g.font = 'italic 800 104px "Barlow Condensed", Barlow, Arial, sans-serif'; g.textAlign = 'center'; g.fillText('ZZR', 236, 128);
+  g.fillStyle = '#0A0A0A'; g.font = 'italic 800 40px "Barlow Condensed", Barlow, Arial, sans-serif'; g.fillText('DÉPANNAGE', 236, 198);
+  g.font = '700 30px Barlow, Arial, sans-serif'; g.fillText(phone, 236, 240); }); }
 function windowsTex(lit) { return canvasTex(256, 512, (g, w, h) => {
   g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
   for (let y = 18; y < h - 14; y += 36) for (let x = 14; x < w - 14; x += 40) { if (rnd() < lit) { const c = rnd(); const gr = g.createLinearGradient(0, y, 0, y + 22); const col = c < .7 ? '255,200,120' : c < .9 ? '255,236,200' : '150,190,255'; gr.addColorStop(0, `rgba(${col},${.35 + rnd() * .4})`); gr.addColorStop(1, `rgba(${col},${.7 + rnd() * .3})`); g.fillStyle = gr; g.fillRect(x, y, 18, 22); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x + 8, y, 2, 22); } else { g.fillStyle = 'rgba(40,50,70,.25)'; g.fillRect(x, y, 18, 22); } }
@@ -50,16 +50,16 @@ function decoTex(base, trim, lit) { // façade art déco : bandeaux clairs, vitr
   const em = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 128) for (let x = 18; x < w - 18; x += 56) if (rnd() < lit) { const c = rnd(); g.fillStyle = c < .5 ? '#ffc890' : c < .75 ? '#ff7ac8' : '#7fe8ff'; g.globalAlpha = .55 + rnd() * .45; g.fillRect(x, y + 34, 36, 78); g.globalAlpha = 1; } });
   map.wrapS = map.wrapT = em.wrapS = em.wrapT = THREE.RepeatWrapping; return { map, em }; }
-function neonTex(text, color, font = 120) { return canvasTex(1024, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = `italic 800 ${font}px "Inter Display", Inter, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+function neonTex(text, color, font = 120) { return canvasTex(1024, 256, (g, w, h) => { g.clearRect(0, 0, w, h); g.font = `italic 800 ${font}px "Barlow Condensed", Barlow, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.shadowColor = color; for (const [b, a] of [[40, .9], [18, 1], [6, 1]]) { g.shadowBlur = b; g.globalAlpha = a; g.fillStyle = color; g.fillText(text, w / 2, h / 2 + 6); }
-  g.shadowBlur = 0; g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.lineWidth = 3; g.strokeStyle = '#ffffff'; g.font = `italic 800 ${font}px "Inter Display", Inter, Arial, sans-serif`; g.fillText(text, w / 2, h / 2 + 6); }); }
+  g.shadowBlur = 0; g.globalAlpha = 1; g.fillStyle = '#ffffff'; g.lineWidth = 3; g.strokeStyle = '#ffffff'; g.font = `italic 800 ${font}px "Barlow Condensed", Barlow, Arial, sans-serif`; g.fillText(text, w / 2, h / 2 + 6); }); }
 const PINK = '#ff3fa4', CYAN = '#36e2ff', NEON = [PINK, CYAN, '#ffd23f', '#b46bff'];
 const rainGlassTex = canvasTex(512, 256, (g, w, h) => { g.clearRect(0, 0, w, h);
   for (let i = 0; i < 140; i++) { const x = rnd() * w, y = rnd() * h, r = 1.5 + rnd() * 4.5;
     const gr = g.createRadialGradient(x - r * .3, y - r * .35, 0, x, y, r); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(.5, 'rgba(200,215,230,.12)'); gr.addColorStop(1, 'rgba(255,255,255,.03)');
     g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * 1.15, 0, 0, 7); g.fill(); } }, true);
 function signTex(text, bg, fg) { return canvasTex(512, 128, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg;
-  g.font = 'italic 800 84px "Inter Display", Inter, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4); }); }
+  g.font = 'italic 800 84px "Barlow Condensed", Barlow, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 4); }); }
 const doorTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#2a2a2a'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1c1c'; for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 8); });
 
 const plateTex = canvasTex(256, 56, (g, w, h) => { g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b01e2a'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6);
@@ -339,8 +339,11 @@ export function start(canvas, opts = {}) {
   const clTex = canvasTex(384, 160, (g, w, h) => { g.fillStyle = '#04060a'; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#173a5c'; g.lineWidth = 8; g.beginPath(); g.arc(110, 120, 80, Math.PI, Math.PI * 1.98); g.stroke(); g.strokeStyle = '#36e2ff'; g.beginPath(); g.arc(110, 120, 80, Math.PI, Math.PI * 1.05); g.stroke();
     g.fillStyle = '#e8f6ff'; g.font = '700 46px Arial'; g.textAlign = 'center'; g.fillText('0', 110, 112); g.font = '14px Arial'; g.fillStyle = '#8fb4cc'; g.fillText('km/h', 110, 132);
-    g.fillStyle = '#ffb020'; g.font = '700 34px Arial'; g.fillText('⚙', 250, 70); g.fillStyle = '#ff3030'; g.fillText('🌡', 300, 70); g.font = '700 30px Arial'; g.fillText('▲', 345, 72);
-    g.fillStyle = '#ffb020'; g.font = '700 15px Arial'; g.fillText('DÉFAILLANCE MOTEUR', 282, 112); g.fillStyle = '#9fb3c8'; g.font = '13px Arial'; g.fillText('Arrêtez-vous en sécurité', 282, 134); });
+    const lamp = (x, c, draw) => { g.save(); g.translate(x, 52); g.strokeStyle = c; g.fillStyle = c; g.lineWidth = 3; g.shadowColor = c; g.shadowBlur = 8; draw(); g.restore(); };
+    lamp(250, '#ffb020', () => { g.strokeRect(-16, -8, 30, 18); g.fillRect(-10, -13, 12, 5); g.beginPath(); g.moveTo(14, -2); g.lineTo(20, -2); g.moveTo(-16, 0); g.lineTo(-22, 0); g.stroke(); });
+    lamp(300, '#ff3030', () => { g.strokeRect(-14, -8, 28, 18); g.fillRect(-10, -12, 5, 4); g.fillRect(5, -12, 5, 4); g.font = '700 14px Arial'; g.fillText('–  +', -11, 6); });
+    lamp(348, '#ff3030', () => { g.beginPath(); g.moveTo(0, -14); g.lineTo(15, 12); g.lineTo(-15, 12); g.closePath(); g.stroke(); g.fillRect(-1.5, -5, 3, 9); g.fillRect(-1.5, 6, 3, 3); });
+    g.fillStyle = '#ffb020'; g.font = '700 15px Arial'; g.fillText('Défaillance moteur', 282, 112); g.fillStyle = '#9fb3c8'; g.font = '13px Arial'; g.fillText('Arrêtez-vous en sécurité', 282, 134); });
   const clus = new THREE.Mesh(new THREE.PlaneGeometry(.27, .11), new THREE.MeshBasicMaterial({ map: clTex, toneMapped: false })); clus.position.set(1.562, .925, -.36); clus.rotation.y = -Math.PI / 2; clus.rotateX(-.15); car.add(clus);
   // volant cuir, coussin d'airbag, colonne
   const cWheel = new THREE.Group(); cWheel.position.set(1.4, .9, -.36); cWheel.rotation.set(0, -Math.PI / 2, 0); cWheel.rotateX(-.42); car.add(cWheel);
@@ -352,7 +355,7 @@ export function start(canvas, opts = {}) {
   const col = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .3, 12), cSoft); col.rotation.z = Math.PI / 2 - .42; col.position.set(1.54, .835, -.36); car.add(col);
   // écran central flottant + bouton warning juste dessous
   const cScrM = new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(256, 160, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0b1c3a'); gr.addColorStop(1, '#2a0f38'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ff3fa4'; g.font = '700 22px Arial'; g.textAlign = 'center'; g.fillText('⚠ PANNE MOTEUR', w / 2, 70); g.fillStyle = '#9fb3c8'; g.font = '16px Arial'; g.fillText('Arrêtez le véhicule', w / 2, 100); }) });
+    g.fillStyle = '#ff3fa4'; g.font = '700 22px Arial'; g.textAlign = 'center'; g.fillText('Panne moteur', w / 2, 70); g.fillStyle = '#9fb3c8'; g.font = '16px Arial'; g.fillText('Arrêtez-vous dès que possible', w / 2, 100); }) });
   const cScrB = rbox(.03, .19, .3, .02, new THREE.MeshStandardMaterial({ color: '#050506', roughness: .2, metalness: .4 })); cScrB.position.set(1.81, 1.15, .03); cScrB.rotation.z = -.2; car.add(cScrB);
   const cScr = new THREE.Mesh(new THREE.PlaneGeometry(.27, .165), cScrM); cScr.position.set(1.772, 1.154, .03); cScr.rotation.set(0, -Math.PI / 2, 0); cScr.rotateX(-.2); car.add(cScr);
   const hzBtn = new THREE.MeshStandardMaterial({ color: '#400', emissive: '#ff2a2a', emissiveIntensity: 0 }); const hzB = rbox(.035, .03, .06, .01, hzBtn); hzB.position.set(1.72, 1.04, .03); car.add(hzB);
@@ -460,10 +463,10 @@ export function start(canvas, opts = {}) {
   function resize() { const r = canvas.getBoundingClientRect(); W = Math.max(1, r.width); H = Math.max(1, r.height); renderer.setSize(W, H, false); camera.aspect = W / H; }
   function drawGauge(speed, km) { const g = gctx; g.clearRect(0, 0, 256, 128); g.fillStyle = '#070707'; g.fillRect(0, 0, 256, 128);
     g.save(); g.translate(78, 70); g.strokeStyle = '#555'; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 52, Math.PI * .75, Math.PI * 2.25); g.stroke();
-    g.fillStyle = '#aaa'; g.font = '600 12px Inter, Arial'; g.textAlign = 'center';
+    g.fillStyle = '#aaa'; g.font = '600 12px Barlow, Arial'; g.textAlign = 'center';
     for (let v = 0; v <= 140; v += 20) { const a = Math.PI * .75 + v / 140 * Math.PI * 1.5; g.fillText(v, Math.cos(a) * 38, Math.sin(a) * 38 + 4); }
     const a = Math.PI * .75 + speed / 140 * Math.PI * 1.5; g.strokeStyle = '#FFC61A'; g.lineWidth = 4; g.shadowColor = '#FFC61A'; g.shadowBlur = 10; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 50, Math.sin(a) * 50); g.stroke(); g.restore();
-    g.fillStyle = '#9FE09F'; g.font = '700 16px Inter, Arial'; g.textAlign = 'left'; g.fillText(Math.round(speed) + ' km/h', 150, 58); g.fillStyle = '#7a7a7a'; g.font = '600 12px Inter, Arial'; g.fillText('048 ' + String(312 + km).padStart(3, '0') + ' km', 150, 82);
+    g.fillStyle = '#9FE09F'; g.font = '700 16px Barlow, Arial'; g.textAlign = 'left'; g.fillText(Math.round(speed) + ' km/h', 150, 58); g.fillStyle = '#7a7a7a'; g.font = '600 12px Barlow, Arial'; g.fillText('048 ' + String(312 + km).padStart(3, '0') + ' km', 150, 82);
     gaugeTex.needsUpdate = true; }
   let lastGauge = '';
   function frame(now) {

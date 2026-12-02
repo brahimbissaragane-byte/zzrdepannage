@@ -5,6 +5,7 @@
    0.66 le plateau descend · 0.70 le câble tire la voiture · 0.85 direction le garage, lever du jour */
 import * as THREE from './three.module.min.js';
 import { buildSprinter } from './sprinter.js';
+import { buildHatch } from './hatch.js';
 
 const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const seg = (p, a, b) => clamp((p - a) / (b - a));
@@ -299,43 +300,27 @@ export function start(canvas, opts = {}) {
   const orangePool = new THREE.Mesh(new THREE.PlaneGeometry(16, 12), new THREE.MeshBasicMaterial({ map: poolTex, color: '#ff7a00', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); orangePool.rotation.x = -Math.PI / 2; orangePool.position.set(5.5, .03, 0); truck.add(orangePool);
   const beamPool = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), new THREE.MeshBasicMaterial({ map: poolTex, color: '#fff0c8', transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false })); beamPool.rotation.x = -Math.PI / 2; beamPool.position.set(13, .03, 0); truck.add(beamPool);
 
-  /* ---------- LA VOITURE EN PANNE ---------- */
-  const car = new THREE.Group(); scene.add(car);
-  const carPaint = new THREE.MeshPhysicalMaterial({ color: '#3fb6b0', roughness: .22, metalness: .55, clearcoat: 1, clearcoatRoughness: .04 });
-  const carPts = [[3.32, .3], [3.36, .74], [3.1, .88], [2.2, 1.02], [1.62, 1.45], [.3, 1.49], [-.55, 1.33], [-.87, .92], [-.86, .3], ...arc(0, .34, .43, Math.PI * .97, Math.PI * .03, 12).map(p => [p[0], Math.max(p[1], .3)]), ...arc(CAR_WB, .34, .43, Math.PI * .97, Math.PI * .03, 12).map(p => [p[0], Math.max(p[1], .3)])];
-  const carShape = roundedShape(carPts, .2);
-  const carBody = extrude(carShape, 1.6, .1, carPaint, 6); car.add(carBody);
-  const cw = sideShape([[-.42, 1.06], [1.52, 1.06], [1.56, 1.4], [.32, 1.43], [-.38, 1.29]]);
-  for (const s of [1, -1]) { const z = s * .905; const fr = new THREE.Mesh(new THREE.ShapeGeometry(sideShape([[-.47, 1.02], [1.57, 1.02], [1.62, 1.43], [.3, 1.47], [-.43, 1.32]])), black); fr.position.z = s * .902; if (s < 0) fr.rotation.y = Math.PI, fr.scale.x = -1; car.add(fr);
-    const m = new THREE.Mesh(new THREE.ShapeGeometry(cw), glass); m.position.z = s * .906; car.add(m);
-    const dl = box(.012, .62, .006, black); dl.position.set(.62, .78, s * .903); car.add(dl); const dl2 = dl.clone(); dl2.position.x = 1.72; car.add(dl2);
-    for (const x of [.3, 1.35]) { const hd = rbox(.16, .035, .02, .01, chrome); hd.position.set(x, .95, s * .905); car.add(hd); }
-    const mir = rbox(.16, .1, .14, .04, carPaint); mir.position.set(1.72, 1.05, s * .98); car.add(mir);
-    const sk = box(2.0, .06, .02, plastic); sk.position.set(1.25, .36, s * .9); car.add(sk); }
-  const cws = slopeGlass(2.14, 1.05, 1.64, 1.44, 1.42, glassFront, .11); car.add(cws);
-  const cwsF = slopeGlass(2.18, 1.02, 1.6, 1.48, 1.52, new THREE.MeshStandardMaterial({ color: '#0a0a0a', roughness: .3 }), .1); car.add(cwsF);
-  const cRain = slopeGlass(2.14, 1.05, 1.64, 1.44, 1.38, new THREE.MeshBasicMaterial({ map: rainGlassTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .85 }), .105); car.add(cRain);
-  const crw = slopeGlass(-.5, 1.31, -.82, .96, 1.32, glass, .11); car.add(crw);
-  for (const s of [1, -1]) { const hl = rbox(.06, .14, .36, .05, new THREE.MeshStandardMaterial({ color: '#d8dee4', roughness: .05, metalness: .9 })); hl.position.set(3.38, .76, s * .56); car.add(hl);
-    const tl = rbox(.06, .14, .32, .04, tail); tl.position.set(-.9, .94, s * .58); car.add(tl); }
-  const cgr = rbox(.04, .14, .7, .04, plastic); cgr.position.set(3.4, .62, 0); car.add(cgr);
-  const carBump = rbox(.2, .22, 1.78, .08, plastic); carBump.position.set(3.36, .4, 0); car.add(carBump); const carBump2 = carBump.clone(); carBump2.position.x = -.9; car.add(carBump2);
-  const cpl = new THREE.Mesh(new THREE.PlaneGeometry(.48, .105), new THREE.MeshStandardMaterial({ map: canvasTex(256, 56, (g, w, h) => { g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#b01e2a'; g.font = '700 34px Arial'; g.textAlign = 'center'; g.fillText('2-ABC-418', 128, 41); }) })); cpl.position.set(3.475, .44, 0); cpl.rotation.y = Math.PI / 2; car.add(cpl);
+  /* ---------- LA VOITURE EN PANNE (citadine blanche, d'après photos) ---------- */
+  const HC = buildHatch(); const car = HC.root; scene.add(car); const carPaint = HC.paint;
+  const cRain = HC.wsPatch(new THREE.MeshBasicMaterial({ map: rainGlassTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .8 }), .014);
   // intérieur de la voiture (vue de la personne en panne)
-  const cDash = extrude(roundedShape([[1.48, .72], [2.06, .72], [2.02, 1.02], [1.76, 1.09], [1.5, 1.03]], .05), 1.56, .02, dashMat); car.add(cDash);
+  const cDash = extrude(roundedShape([[1.46, .72], [2.1, .72], [2.06, 1.0], [1.78, 1.07], [1.48, 1.03]], .05), 1.52, .02, dashMat); car.add(cDash);
   const cWheel = new THREE.Group(); cWheel.position.set(1.42, 1.0, -.36); cWheel.rotation.set(0, -Math.PI / 2, 0); cWheel.rotateX(-.45); car.add(cWheel);
-  cWheel.add(new THREE.Mesh(new THREE.TorusGeometry(.18, .022, 12, 40), new THREE.MeshStandardMaterial({ color: '#111', roughness: .5 })));
+  cWheel.add(new THREE.Mesh(new THREE.TorusGeometry(.18, .024, 12, 40), new THREE.MeshStandardMaterial({ color: '#111', roughness: .5 })));
   for (const a of [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]) { const sp = box(.18, .03, .02, dashMat); sp.position.set(Math.cos(a) * .09, Math.sin(a) * .09, 0); sp.rotation.z = a; cWheel.add(sp); }
-  const hzBtn = new THREE.MeshStandardMaterial({ color: '#400', emissive: '#ff2a2a', emissiveIntensity: 0 }); const hzB = rbox(.04, .03, .05, .01, hzBtn); hzB.position.set(1.62, 1.06, 0); car.add(hzB);
-  for (const s of [1, -1]) { const pil = slopeBox(2.14, 1.03, 1.62, 1.46, .06, .08, dashMat); pil.position.z = s * .8; car.add(pil); }
+  const cScr = new THREE.Mesh(new THREE.PlaneGeometry(.26, .16), new THREE.MeshBasicMaterial({ map: canvasTex(256, 160, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0b1c3a'); gr.addColorStop(1, '#2a0f38'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ff3fa4'; g.font = '700 22px Arial'; g.textAlign = 'center'; g.fillText('⚠ PANNE MOTEUR', w / 2, 70); g.fillStyle = '#9fb3c8'; g.font = '16px Arial'; g.fillText('Arrêtez le véhicule', w / 2, 100); }) }));
+  cScr.position.set(1.64, 1.14, .02); cScr.rotation.set(0, -Math.PI / 2, 0); cScr.rotateX(-.2); car.add(cScr);
+  const hzBtn = new THREE.MeshStandardMaterial({ color: '#400', emissive: '#ff2a2a', emissiveIntensity: 0 }); const hzB = rbox(.04, .03, .05, .01, hzBtn); hzB.position.set(1.56, 1.05, .02); car.add(hzB);
+  for (const s of [1, -1]) { const st = new THREE.Group(); st.position.set(.86, 0, s * .37); car.add(st);
+    const cu = rbox(.5, .12, .46, .04, dashMat); cu.position.set(0, .56, 0); st.add(cu); const bk = rbox(.12, .62, .46, .05, dashMat); bk.position.set(-.27, .92, 0); bk.rotation.z = .2; st.add(bk); }
+  { const bench = rbox(.45, .12, 1.25, .04, dashMat); bench.position.set(.0, .56, 0); car.add(bench); const bb = rbox(.12, .55, 1.25, .05, dashMat); bb.position.set(-.25, .88, 0); bb.rotation.z = .25; car.add(bb); }
   // vapeur qui sort du capot (panne moteur)
   const steam = []; for (let k = 0; k < 7; k++) { const sp2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, color: '#c9ced4', transparent: true, depthWrite: false, opacity: 0 })); car.add(sp2); steam.push(sp2); }
-  const hazards = [];
-  for (const [x, z] of [[3.3, .78], [3.3, -.78], [-.86, .8], [-.86, -.8]]) { const m = amber(); const h = rbox(.05, .07, .14, .02, m); h.position.set(x, .9, z); car.add(h); const g = glow('#ff8a00', 2.4, 0); g.position.set(x + (x > 0 ? .1 : -.1), .9, z); car.add(g); hazards.push({ m, g }); }
+  const hazards = HC.hazards.map(h => { const g = glow('#ff8a00', 2.2, 0); g.position.copy(h.pos).addScaledVector(h.dir, .08); car.add(g); return { m: h.m, g }; });
   const hazL = new THREE.PointLight('#ff8a00', 0, 12, 1.8); hazL.position.set(1.2, 1.6, 0); car.add(hazL);
-  const carWheels = [];
-  for (const x of [0, CAR_WB]) for (const s of [1, -1]) { const w = wheel(.34, .22, 'alloy'); w.position.set(x, .34, s * .79); car.add(w); carWheels.push(w); }
-  const cSh = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.6), shadowMat); cSh.rotation.x = -Math.PI / 2; cSh.position.set(1.25, .016, 0); car.add(cSh);
+  const carWheels = HC.wheels;
+  const cSh = new THREE.Mesh(new THREE.PlaneGeometry(5.0, 2.5), shadowMat); cSh.rotation.x = -Math.PI / 2; cSh.position.set(1.33, .016, 0); car.add(cSh);
 
   /* ---------- le garage d'arrivée ---------- */
   const gar = new THREE.Group(); gar.position.set(X2 + 6, 0, 13); scene.add(gar);

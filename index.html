@@ -319,7 +319,7 @@
   .ck{transform-origin:50% 45%}
   .fm-bot{flex:0 0 auto;background:#000;padding:10px 16px 10px;min-height:76px}
   .fm-cap{margin:0 0 9px;min-height:2.7em;font-size:16px;line-height:1.35;color:#F2F2F2;text-align:center;font-weight:500;text-wrap:balance;transition:opacity .25s}
-  .fm-cap b{color:var(--ac);font-weight:700}
+  .fm-cap b{color:#ff7cc4;font-weight:700;text-shadow:0 0 10px rgba(255,63,164,.6)}
   .fm-cap a{color:var(--ac);font-weight:700;text-decoration:none}
   .fm-cap.out{opacity:0}
   .fm-prog{height:4px;border-radius:2px;background:#1E1E1E;overflow:hidden}
@@ -330,11 +330,13 @@
   .fm-title{position:absolute;z-index:4;left:0;right:0;top:9%;text-align:center;pointer-events:none;text-shadow:0 4px 24px rgba(0,0,0,.8)}
   .fm-title small{display:block;font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--tx2)}
   .fm-title b{display:block;margin-top:8px;font-family:var(--fc);font-weight:800;font-style:italic;text-transform:uppercase;font-size:36px;line-height:.98}
-  .fm-title b span{color:var(--ac)}
+  .fm-title b{color:#fff;text-shadow:0 0 6px #ff3fa4,0 0 18px #ff3fa4,0 0 40px rgba(255,63,164,.6)}
+  .fm-title b span{color:#bff6ff;text-shadow:0 0 6px #36e2ff,0 0 18px #36e2ff,0 0 40px rgba(54,226,255,.6)}
   .fm-title i{display:block;margin-top:14px;font-style:normal;font-size:13px;color:var(--tx2)}
   .fm-title em{display:block;font-style:normal;font-size:22px;color:var(--ac);animation:fmBob 1.4s ease-in-out infinite}
   @keyframes fmBob{50%{transform:translateY(6px)}}
   .fm-grain{position:absolute;inset:-50%;z-index:5;pointer-events:none;opacity:.035;background:url(data:image/png;base64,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) repeat;animation:fmGrain .5s steps(4) infinite}
+  .fm-stage::before{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px);mix-blend-mode:multiply;opacity:.5}
   .fm-stage::after{content:'';position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
   @keyframes fmGrain{0%{transform:translate(0,0)}25%{transform:translate(-17px,9px)}50%{transform:translate(11px,-13px)}75%{transform:translate(-7px,-19px)}100%{transform:translate(0,0)}}
   .ck-flash{animation:rsFl .7s steps(2,jump-none) infinite}

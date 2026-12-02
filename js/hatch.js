@@ -39,9 +39,9 @@ function topAt(u, y) { const h = topZ(u), b = botZ(u), c = (b + h) / 2, hh = (h 
   return c + hh * Math.pow(Math.max(0, 1 - Math.pow(s, NT)), 1 / NT); }
 const uA = z => 1.13 + (z - .96) / (1.385 - .96) * .69;                // montant de pare-brise
 const wsHalf = u => .62 - .08 * (u - 1.13) / .69;
-const inWS = (u, y) => u > 1.145 && u < 1.81 && Math.abs(y) < wsHalf(u);
+const inWS = (u, y) => u > 1.14 && u < 1.815 && Math.abs(y) < wsHalf(u) + .035;
 const inRG = (u, y) => u > 3.535 && u < 3.785 && Math.abs(y) < .56;
-const inSide = (u, z) => z > belt(u) + .012 && z < topZ(u) - .075 && u > uA(z) + .07 && u < 3.3;
+const inSide = (u, z) => z > belt(u) + .004 && z < topZ(u) - .068 && u > uA(z) + .05 && u < 3.31;
 
 const P = (u, y, z) => V(XF - u, z, y);
 const CEN = V(XF - L / 2, .75, 0);
@@ -52,6 +52,7 @@ const frontFn = (y, z) => P(uAt(y, z, false), y, z);
 const rearFn = (y, z) => P(uAt(y, z, true), y, z);
 const sideFn = s => (u, z) => P(u, s * sideY(u, z), z);
 const topFn = (u, y) => P(u, y, topAt(u, y));
+const topFnC = (u, y) => { const h = topZ(u), wt = halfW(u) * tumble(h - .02, h) * .9; return topFn(u, Math.sign(y) * Math.min(Math.abs(y), wt)); };
 
 function surfacePatch(fn, u0, u1, a0, a1, nu, nv, off) {
   const pos = [], uv = [], idx = [], e = 1e-3;
@@ -96,7 +97,7 @@ export function buildHatch(o = {}) {
   const mtx = (p, q = new THREE.Quaternion(), s = V(1, 1, 1)) => new THREE.Matrix4().compose(p, q, s);
 
   // ---------- carrosserie (loft) avec les trous des vitres ----------
-  const NU = 180, NTt = 84, us = [];
+  const NU = 200, NTt = 120, us = [];
   for (let i = 0; i <= NU; i++) { const k = i / NU; us.push(L * (k < .5 ? .5 * Math.pow(2 * k, 1.5) : 1 - .5 * Math.pow(2 - 2 * k, 1.5))); }
   const pos = [], idx = [], idxIn = [];
   us.forEach(u => { for (let j = 0; j < NTt; j++) { const [y, z] = sect(u, j / NTt * Math.PI * 2), p = P(u, y, z); pos.push(p.x, p.y, p.z); } });
@@ -115,21 +116,21 @@ export function buildHatch(o = {}) {
   { const gi = bodyG.clone(); gi.setIndex(idxIn); const p = gi.attributes.position, n = gi.attributes.normal; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) - n.getX(i) * .035, p.getY(i) - n.getY(i) * .035, p.getZ(i) - n.getZ(i) * .035);
     gi.computeVertexNormals(); R.inner = new THREE.Mesh(gi, new THREE.MeshStandardMaterial({ color: '#16171a', roughness: .92, side: THREE.DoubleSide })); root.add(R.inner); }
   // habillage intérieur autour des vitres (cache les bords de découpe vus de l'habitacle)
-  const ring = (fn, u0, u1, A0, A1, m, ends = true) => { const off = -.045;
-    put(surfacePatch(fn, u0, u1, u => A0(u) - m, u => A0(u) + .012, 30, 2, off), trimIn); put(surfacePatch(fn, u0, u1, u => A1(u) - .012, u => A1(u) + m, 30, 2, off), trimIn);
-    if (ends) { put(surfacePatch(fn, u0 - m, u0 + .012, u => A0(u0), u => A1(u0), 2, 20, off), trimIn); put(surfacePatch(fn, u1 - .012, u1 + m, u => A0(u1), u => A1(u1), 2, 20, off), trimIn); } };
-  ring(topFn, 1.135, 1.82, u => -wsHalf(u) - .012, u => wsHalf(u) + .012, .09);
-  ring(topFn, 3.525, 3.795, () => -.575, () => .575, .08);
+  const ring = (fn, u0, u1, A0, A1, m, ends = true, cap = () => 9) => { const off = -.045;
+    put(surfacePatch(fn, u0, u1, u => A0(u) - m, u => A0(u) + .012, 30, 2, off), trimIn); put(surfacePatch(fn, u0, u1, u => A1(u) - .012, u => Math.max(A1(u) - .011, Math.min(A1(u) + m, cap(u))), 30, 2, off), trimIn);
+    if (ends) { put(surfacePatch(fn, u0 - m * .5, u0 + .012, u => A0(u0), u => A1(u0), 2, 20, off), trimIn); put(surfacePatch(fn, u1 - .012, u1 + m * .35, u => A0(u1), u => A1(u1), 2, 20, off), trimIn); } };
+  ring(topFnC, 1.135, 1.82, u => -wsHalf(u) - .012, u => wsHalf(u) + .012, .13);
+  ring(topFnC, 3.525, 3.795, () => -.575, () => .575, .08);
   for (const s of [1, -1]) { const sf = sideFn(s), cl = (u, z) => sf(Math.min(3.32, Math.max(u, uA(z) + .075)), z);
-    ring(cl, 1.1, 3.3, u => belt(u) + .008, u => Math.max(belt(u) + .009, topZ(u) - .078), .08, false);
-    put(surfacePatch((t, z) => sf(uA(z) + .075 - t, z), -.012, .09, .98, 1.33, 2, 12, -.045), trimIn);
+    ring(cl, 1.1, 3.3, u => belt(u) + .008, u => Math.max(belt(u) + .009, topZ(u) - .078), .1, false, u => topZ(u) - .03);
+    put(surfacePatch((t, z) => { const u = uA(z) + .075 - t; return sf(u, Math.min(z, topZ(u) - .085)); }, -.012, .09, .98, 1.3, 2, 12, -.045), trimIn);
     put(surfacePatch(sf, 2.15, 2.31, u => belt(u), u => topZ(u) - .04, 3, 8, -.045), trimIn); }
   // passages de roue noirs
   for (const ua of [FA, RA]) { const g = new THREE.CylinderGeometry(RW - .015, RW - .015, 1.6, 28, 1, true, Math.PI / 2, Math.PI); g.rotateX(Math.PI / 2); put(g, plastic, mtx(V(XF - ua, WZ, 0)));
     for (const s of [1, -1]) { const lip = new THREE.TorusGeometry(RW + .005, .02, 6, 32, Math.PI); put(lip, plastic, mtx(V(XF - ua, WZ, s * (sideY(ua, .62) - .01)), new THREE.Quaternion(), V(1, 1, .5))); } }
 
   // ---------- vitrage ----------
-  put(surfacePatch(topFn, 1.12, 1.835, u => -wsHalf(u) - .04, u => wsHalf(u) + .04, 40, 24, .004), gloss);
+  put(surfacePatch(topFn, 1.115, 1.84, u => -wsHalf(u) - .085, u => wsHalf(u) + .085, 40, 28, .004), gloss);
   R.windshield = new THREE.Mesh(surfacePatch(topFn, 1.135, 1.82, u => -wsHalf(u) - .012, u => wsHalf(u) + .012, 40, 24, .009), glassWS); root.add(R.windshield);
   R.wsPatch = (mat, off = .013) => { const m = new THREE.Mesh(surfacePatch(topFn, 1.15, 1.8, u => -wsHalf(u), u => wsHalf(u), 30, 18, off), mat); root.add(m); return m; };
   put(surfacePatch(topFn, 3.5, 3.81, -.64, .64, 20, 24, .004), gloss);

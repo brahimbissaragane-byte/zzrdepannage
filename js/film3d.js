@@ -304,17 +304,45 @@ export function start(canvas, opts = {}) {
   const HC = buildHatch(); const car = HC.root; scene.add(car); const carPaint = HC.paint;
   const cRain = HC.wsPatch(new THREE.MeshBasicMaterial({ map: rainGlassTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: .8 }), .014);
   // intérieur de la voiture (vue de la personne en panne)
-  const cDash = extrude(roundedShape([[1.46, .72], [2.1, .72], [2.06, 1.0], [1.78, 1.07], [1.48, 1.03]], .05), 1.52, .02, dashMat); car.add(cDash);
-  const cWheel = new THREE.Group(); cWheel.position.set(1.42, 1.0, -.36); cWheel.rotation.set(0, -Math.PI / 2, 0); cWheel.rotateX(-.45); car.add(cWheel);
-  cWheel.add(new THREE.Mesh(new THREE.TorusGeometry(.18, .024, 12, 40), new THREE.MeshStandardMaterial({ color: '#111', roughness: .5 })));
-  for (const a of [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]) { const sp = box(.18, .03, .02, dashMat); sp.position.set(Math.cos(a) * .09, Math.sin(a) * .09, 0); sp.rotation.z = a; cWheel.add(sp); }
-  const cScr = new THREE.Mesh(new THREE.PlaneGeometry(.26, .16), new THREE.MeshBasicMaterial({ map: canvasTex(256, 160, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0b1c3a'); gr.addColorStop(1, '#2a0f38'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#ff3fa4'; g.font = '700 22px Arial'; g.textAlign = 'center'; g.fillText('⚠ PANNE MOTEUR', w / 2, 70); g.fillStyle = '#9fb3c8'; g.font = '16px Arial'; g.fillText('Arrêtez le véhicule', w / 2, 100); }) }));
-  cScr.position.set(1.64, 1.14, .02); cScr.rotation.set(0, -Math.PI / 2, 0); cScr.rotateX(-.2); car.add(cScr);
-  const hzBtn = new THREE.MeshStandardMaterial({ color: '#400', emissive: '#ff2a2a', emissiveIntensity: 0 }); const hzB = rbox(.04, .03, .05, .01, hzBtn); hzB.position.set(1.56, 1.05, .02); car.add(hzB);
+  const cSoft = new THREE.MeshStandardMaterial({ color: '#1b1c1f', roughness: .82 }), cTrim = new THREE.MeshStandardMaterial({ color: '#2c2e33', roughness: .5, metalness: .2 });
+  const cLeather = new THREE.MeshStandardMaterial({ color: '#141416', roughness: .55 }), cSatin = new THREE.MeshStandardMaterial({ color: '#8d939b', roughness: .3, metalness: .9 });
+  HC.inner.material.color.set('#55585e');
+  const cDash = extrude(roundedShape([[2.24, .62], [2.24, .93], [2.07, 1.0], [1.84, 1.035], [1.68, 1.02], [1.62, .94], [1.65, .78], [1.74, .62]], .045), 1.5, .025, cSoft, 6); car.add(cDash);
+  const cBand = box(.02, .05, 1.5, cTrim); cBand.position.set(1.635, .9, 0); car.add(cBand);
+  for (const z of [-.62, -.12, .12, .62]) { const v = rbox(.03, .07, .15, .015, new THREE.MeshStandardMaterial({ color: '#08090a', roughness: .6 })); v.position.set(1.64, .955, z); car.add(v); }
+  // combiné d'instruments numérique avec voyants
+  const binn = rbox(.02, .125, .3, .02, new THREE.MeshStandardMaterial({ color: '#050506', roughness: .3 })); binn.position.set(1.6, .925, -.36); binn.rotation.z = -.1; car.add(binn);
+  const clTex = canvasTex(384, 160, (g, w, h) => { g.fillStyle = '#04060a'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#173a5c'; g.lineWidth = 8; g.beginPath(); g.arc(110, 120, 80, Math.PI, Math.PI * 1.98); g.stroke(); g.strokeStyle = '#36e2ff'; g.beginPath(); g.arc(110, 120, 80, Math.PI, Math.PI * 1.05); g.stroke();
+    g.fillStyle = '#e8f6ff'; g.font = '700 46px Arial'; g.textAlign = 'center'; g.fillText('0', 110, 112); g.font = '14px Arial'; g.fillStyle = '#8fb4cc'; g.fillText('km/h', 110, 132);
+    g.fillStyle = '#ffb020'; g.font = '700 34px Arial'; g.fillText('⚙', 250, 70); g.fillStyle = '#ff3030'; g.fillText('🌡', 300, 70); g.font = '700 30px Arial'; g.fillText('▲', 345, 72);
+    g.fillStyle = '#ffb020'; g.font = '700 15px Arial'; g.fillText('DÉFAILLANCE MOTEUR', 282, 112); g.fillStyle = '#9fb3c8'; g.font = '13px Arial'; g.fillText('Arrêtez-vous en sécurité', 282, 134); });
+  const clus = new THREE.Mesh(new THREE.PlaneGeometry(.27, .11), new THREE.MeshBasicMaterial({ map: clTex, toneMapped: false })); clus.position.set(1.562, .925, -.36); clus.rotation.y = -Math.PI / 2; clus.rotateX(-.15); car.add(clus);
+  // volant cuir, coussin d'airbag, colonne
+  const cWheel = new THREE.Group(); cWheel.position.set(1.4, .9, -.36); cWheel.rotation.set(0, -Math.PI / 2, 0); cWheel.rotateX(-.42); car.add(cWheel);
+  cWheel.add(new THREE.Mesh(new THREE.TorusGeometry(.182, .027, 14, 48), cLeather));
+  const hubG = new THREE.CylinderGeometry(.07, .075, .06, 24); hubG.rotateX(Math.PI / 2); const hub = new THREE.Mesh(hubG, cLeather); hub.scale.set(1.25, .95, 1); hub.position.z = .02; cWheel.add(hub);
+  const hubR = new THREE.Mesh(new THREE.TorusGeometry(.03, .004, 6, 20), cSatin); hubR.position.z = .052; cWheel.add(hubR);
+  for (const a of [Math.PI, 0, -Math.PI / 2]) { const sp = rbox(.12, .045, .025, .01, cLeather); sp.position.set(Math.cos(a) * .12, Math.sin(a) * .12, .005); sp.rotation.z = a; cWheel.add(sp);
+    const tr = box(.05, .006, .03, cSatin); tr.position.set(Math.cos(a) * .12, Math.sin(a) * .12 + .025, .01); tr.rotation.z = a; if (a > -1) cWheel.add(tr); }
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, .3, 12), cSoft); col.rotation.z = Math.PI / 2 - .42; col.position.set(1.54, .835, -.36); car.add(col);
+  // écran central flottant + bouton warning juste dessous
+  const cScrM = new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(256, 160, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0b1c3a'); gr.addColorStop(1, '#2a0f38'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ff3fa4'; g.font = '700 22px Arial'; g.textAlign = 'center'; g.fillText('⚠ PANNE MOTEUR', w / 2, 70); g.fillStyle = '#9fb3c8'; g.font = '16px Arial'; g.fillText('Arrêtez le véhicule', w / 2, 100); }) });
+  const cScrB = rbox(.03, .19, .3, .02, new THREE.MeshStandardMaterial({ color: '#050506', roughness: .2, metalness: .4 })); cScrB.position.set(1.81, 1.15, .03); cScrB.rotation.z = -.2; car.add(cScrB);
+  const cScr = new THREE.Mesh(new THREE.PlaneGeometry(.27, .165), cScrM); cScr.position.set(1.772, 1.154, .03); cScr.rotation.set(0, -Math.PI / 2, 0); cScr.rotateX(-.2); car.add(cScr);
+  const hzBtn = new THREE.MeshStandardMaterial({ color: '#400', emissive: '#ff2a2a', emissiveIntensity: 0 }); const hzB = rbox(.035, .03, .06, .01, hzBtn); hzB.position.set(1.72, 1.04, .03); car.add(hzB);
+  // rétroviseur intérieur
+  { const rm = rbox(.04, .07, .25, .025, cSoft); rm.position.set(1.47, 1.3, .0); car.add(rm); const rg = new THREE.Mesh(new THREE.PlaneGeometry(.22, .05), new THREE.MeshStandardMaterial({ color: '#7d8590', roughness: .05, metalness: 1 })); rg.position.set(1.448, 1.3, 0); rg.rotation.y = -Math.PI / 2; car.add(rg);
+    const rs = box(.02, .08, .02, cSoft); rs.position.set(1.5, 1.36, 0); car.add(rs); }
+  // sièges + banquette, plafonnier allumé
+  const seatM = new THREE.MeshStandardMaterial({ color: '#232428', roughness: .9 });
   for (const s of [1, -1]) { const st = new THREE.Group(); st.position.set(.86, 0, s * .37); car.add(st);
-    const cu = rbox(.5, .12, .46, .04, dashMat); cu.position.set(0, .56, 0); st.add(cu); const bk = rbox(.12, .62, .46, .05, dashMat); bk.position.set(-.27, .92, 0); bk.rotation.z = .2; st.add(bk); }
-  { const bench = rbox(.45, .12, 1.25, .04, dashMat); bench.position.set(.0, .56, 0); car.add(bench); const bb = rbox(.12, .55, 1.25, .05, dashMat); bb.position.set(-.25, .88, 0); bb.rotation.z = .25; car.add(bb); }
+    const cu = rbox(.5, .12, .46, .05, seatM); cu.position.set(0, .56, 0); st.add(cu); const bk = rbox(.12, .62, .46, .06, seatM); bk.position.set(-.27, .92, 0); bk.rotation.z = .2; st.add(bk);
+    const hr = rbox(.1, .16, .26, .05, seatM); hr.position.set(-.36, 1.3, 0); hr.rotation.z = .2; st.add(hr); }
+  { const bench = rbox(.45, .12, 1.25, .04, seatM); bench.position.set(.0, .56, 0); car.add(bench); const bb = rbox(.12, .55, 1.25, .05, seatM); bb.position.set(-.25, .88, 0); bb.rotation.z = .25; car.add(bb); }
+  const dome = new THREE.PointLight('#ffd9a8', 2.6, 2.6, 1.4); dome.position.set(.9, 1.34, 0); car.add(dome);
+  { const dl = rbox(.12, .015, .2, .006, new THREE.MeshBasicMaterial({ color: '#ffe8c8' })); dl.position.set(.95, 1.42, 0); car.add(dl); }
   // vapeur qui sort du capot (panne moteur)
   const steam = []; for (let k = 0; k < 7; k++) { const sp2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, color: '#c9ced4', transparent: true, depthWrite: false, opacity: 0 })); car.add(sp2); steam.push(sp2); }
   const hazards = HC.hazards.map(h => { const g = glow('#ff8a00', 2.2, 0); g.position.copy(h.pos).addScaledVector(h.dir, .08); car.add(g); return { m: h.m, g }; });
@@ -450,7 +478,7 @@ export function start(canvas, opts = {}) {
     torso.visible = headM.visible = client || P > .36; const inCab = !client && P < .345; SP.cabRear.visible = !inCab;
     // caméra (+ léger tremblement à l'intérieur de la cabine)
     const s = shot(P, tp); camPos.copy(s.p); look.copy(s.l);
-    if (client) { car.updateMatrixWorld(true); camPos.set(1.02, 1.14, -.36).applyMatrix4(car.matrixWorld); look.set(25, .9, -.2).applyMatrix4(car.matrixWorld); s.fov = 78;
+    if (client) { car.updateMatrixWorld(true); camPos.set(.98, 1.2, -.36).applyMatrix4(car.matrixWorld); look.set(25, 3.0, -.1).applyMatrix4(car.matrixWorld); s.fov = 54;
       camPos.y += Math.sin(simT * 1.7) * .004; }
     if (P < .4) { const k = (P < .27 ? .15 : 1) * (1 - seg(P, .33, .4)); camPos.y += Math.sin(simT * 13) * .004 * k + Math.sin(simT * 2.1) * .006 * k; }
     camera.position.copy(camPos); camera.lookAt(look);

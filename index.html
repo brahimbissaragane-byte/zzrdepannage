@@ -1135,6 +1135,10 @@ try{if(matchMedia('(prefers-reduced-motion: reduce)').matches){const hs=document
   function header(){if(!tkm||!topEl)return;const y=scrollY-topEl.offsetTop;const x=Math.min(Math.max(y,0),520)*.9;tkm.style.transform=`translateX(${x.toFixed(1)}px)`;
     if(y>2)hw.forEach(w=>{w.style.animation='none';w.style.transform=`rotate(${(x/10*R2D).toFixed(1)}deg)`;});}
   addEventListener('scroll',header,{passive:true});header();
+  // apparition des blocs au défilement (sans animation si réduite)
+  const rv=[...document.querySelectorAll('.rv')];
+  if(!reduce&&'IntersectionObserver' in window){const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');o.unobserve(e.target);}}),{rootMargin:'0px 0px -8% 0px',threshold:.08});rv.forEach(x=>o.observe(x));}
+  else rv.forEach(x=>x.classList.add('on'));
 })();
 </script>
 </body>
